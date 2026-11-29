@@ -37,6 +37,11 @@ export default function LoginScreen() {
     }
   };
 
+  const switchMode = (registerMode: boolean) => {
+    setIsRegistering(registerMode);
+    setFeedback(null);
+  };
+
   const handleAuth = async () => {
     const cleanEmail = email.trim();
     const cleanPassword = password.trim();
@@ -132,153 +137,192 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.cardWrapper}>
-            {/* Header with fresh green banner & logo */}
-            <View style={styles.brandHeader}>
-              <View style={styles.logoBox}>
-                <Image
-                  source={require("@/assets/images/petarasa-logo.png")}
-                  style={styles.logoImage}
-                  resizeMode="contain"
-                />
-              </View>
-              <View style={styles.brandBadge}>
-                <Text style={styles.brandBadgeText}>AUTENTIKASI SUPABASE</Text>
-              </View>
-              <Text style={styles.brandTitle}>
-                {isRegistering ? "Daftar Akun Pengunjung" : "Masuk ke petaRasa"}
-              </Text>
-              <Text style={styles.brandSubtitle}>
-                {isRegistering
-                  ? "Buat akun pengguna untuk menjelajahi gerai kuliner, melihat menu, & memberi ulasan."
-                  : "Silakan masuk untuk mengakses daftar gerai & menu kuliner UMKM."}
-              </Text>
-            </View>
+            <View style={styles.cardShadowContainer}>
+              <View style={styles.cardShadowBackdrop} />
 
-            {/* Form Card */}
-            <View style={styles.formCard}>
-              {feedback && (
-                <View
-                  style={[
-                    styles.feedbackBox,
-                    feedback.type === "error" ? styles.errorBox : styles.successBox,
-                  ]}
-                >
-                  <Ionicons
-                    name={feedback.type === "error" ? "alert-circle" : "checkmark-circle"}
-                    size={18}
-                    color={feedback.type === "error" ? "#DC2626" : "#2D702C"}
-                  />
-                  <Text
-                    style={[
-                      styles.feedbackText,
-                      feedback.type === "error" ? styles.errorText : styles.successText,
-                    ]}
-                  >
-                    {feedback.text}
+              <View style={styles.mainCard}>
+                {/* Header */}
+                <View style={styles.headerSection}>
+                  <View style={styles.logoCircle}>
+                    <Image
+                      source={require("@/assets/images/petarasa-logo.png")}
+                      style={styles.logoImage}
+                      resizeMode="contain"
+                    />
+                  </View>
+
+                  <Text style={styles.brandTitle}>
+                    {isRegistering ? "DAFTAR" : "MASUK"}
+                  </Text>
+
+                  <Text style={styles.brandSubtitle}>
+                    {isRegistering
+                      ? "Buat akun pengguna petaRasa untuk menjelajahi gerai kuliner, melihat menu, & memberi ulasan."
+                      : "Masukkan email dan kata sandi Anda untuk mengakses daftar gerai & menu kuliner UMKM petaRasa."}
                   </Text>
                 </View>
-              )}
 
-              {isRegistering && (
-                <>
-                  <Text style={styles.inputLabel}>Nama Lengkap</Text>
+                {/* Split Tab Bar (01 / MASUK | 02 / DAFTAR) */}
+                <View style={styles.tabBar}>
+                  <Pressable
+                    style={[
+                      styles.tabItem,
+                      styles.tabItemLeft,
+                      !isRegistering ? styles.tabActive : styles.tabInactive,
+                    ]}
+                    onPress={() => switchMode(false)}
+                  >
+                    <Text
+                      style={[
+                        styles.tabText,
+                        !isRegistering ? styles.tabTextActive : styles.tabTextInactive,
+                      ]}
+                    >
+                      01 / MASUK
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    style={[
+                      styles.tabItem,
+                      isRegistering ? styles.tabActive : styles.tabInactive,
+                    ]}
+                    onPress={() => switchMode(true)}
+                  >
+                    <Text
+                      style={[
+                        styles.tabText,
+                        isRegistering ? styles.tabTextActive : styles.tabTextInactive,
+                      ]}
+                    >
+                      02 / DAFTAR
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {/* Form Body */}
+                <View style={styles.formBody}>
+                  {feedback && (
+                    <View
+                      style={[
+                        styles.feedbackBox,
+                        feedback.type === "error" ? styles.errorBox : styles.successBox,
+                      ]}
+                    >
+                      <Ionicons
+                        name={feedback.type === "error" ? "alert-circle" : "checkmark-circle"}
+                        size={18}
+                        color={feedback.type === "error" ? "#991B1B" : "#1E5647"}
+                      />
+                      <Text
+                        style={[
+                          styles.feedbackText,
+                          feedback.type === "error" ? styles.errorText : styles.successText,
+                        ]}
+                      >
+                        {feedback.text}
+                      </Text>
+                    </View>
+                  )}
+
+                  {isRegistering && (
+                    <>
+                      <Text style={styles.inputLabel}>NAMA LENGKAP</Text>
+                      <View style={styles.inputWrapper}>
+                        <TextInput
+                          style={styles.textInput}
+                          placeholder="Contoh: Ahmad Farhan"
+                          placeholderTextColor="#74787C"
+                          value={namaLengkap}
+                          onChangeText={setNamaLengkap}
+                          autoCapitalize="words"
+                        />
+                      </View>
+                    </>
+                  )}
+
+                  <Text style={styles.inputLabel}>EMAIL</Text>
                   <View style={styles.inputWrapper}>
-                    <Ionicons name="person-outline" size={18} color="#489347" />
                     <TextInput
                       style={styles.textInput}
-                      placeholder="Contoh: Ahmad Farhan"
-                      placeholderTextColor="#94A894"
-                      value={namaLengkap}
-                      onChangeText={setNamaLengkap}
-                      autoCapitalize="words"
+                      placeholder="nama@example.com"
+                      placeholderTextColor="#74787C"
+                      value={email}
+                      onChangeText={setEmail}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
                     />
                   </View>
-                </>
-              )}
 
-              <Text style={styles.inputLabel}>Alamat Email</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="mail-outline" size={18} color="#489347" />
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="nama@email.com"
-                  placeholderTextColor="#94A894"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
-
-              <Text style={styles.inputLabel}>Kata Sandi</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="lock-closed-outline" size={18} color="#489347" />
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Minimal 6 karakter"
-                  placeholderTextColor="#94A894"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                <Pressable onPress={() => setShowPassword((prev) => !prev)}>
-                  <Ionicons
-                    name={showPassword ? "eye-off-outline" : "eye-outline"}
-                    size={18}
-                    color="#667D66"
-                  />
-                </Pressable>
-              </View>
-
-              <Pressable
-                style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
-                onPress={handleAuth}
-                disabled={loading}
-              >
-                {loading ? (
-                  <View style={styles.submitBtnContent}>
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                    <Text style={styles.submitBtnText}>Memproses...</Text>
+                  <Text style={styles.inputLabel}>KATA SANDI</Text>
+                  <View style={styles.inputWrapper}>
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="Minimal 6 karakter"
+                      placeholderTextColor="#74787C"
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                    <Pressable
+                      style={styles.eyeButton}
+                      onPress={() => setShowPassword((prev) => !prev)}
+                      hitSlop={8}
+                    >
+                      <Ionicons
+                        name={showPassword ? "eye-off-outline" : "eye-outline"}
+                        size={20}
+                        color="#74787C"
+                      />
+                    </Pressable>
                   </View>
-                ) : (
-                  <View style={styles.submitBtnContent}>
+
+                  {/* Submit Button */}
+                  <View style={styles.submitBtnOuter}>
+                    <View style={styles.submitBtnShadow} />
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.submitBtn,
+                        pressed && !loading && styles.submitBtnPressed,
+                        loading && styles.submitBtnDisabled,
+                      ]}
+                      onPress={handleAuth}
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <View style={styles.submitBtnContent}>
+                          <ActivityIndicator size="small" color="#111111" />
+                          <Text style={styles.submitBtnText}>MEMPROSES...</Text>
+                        </View>
+                      ) : (
+                        <View style={styles.submitBtnContent}>
+                          <Text style={styles.submitBtnText}>
+                            {isRegistering ? "DAFTAR AKUN" : "MASUK KE PETARASA"}
+                          </Text>
+                          <Ionicons name="arrow-forward" size={17} color="#111111" />
+                        </View>
+                      )}
+                    </Pressable>
+                  </View>
+
+                  {/* Pemilik UMKM Info */}
+                  <View style={styles.noticeBox}>
                     <Ionicons
-                      name={isRegistering ? "person-add-outline" : "log-in-outline"}
-                      size={18}
-                      color="#FFFFFF"
+                      name="storefront-outline"
+                      size={16}
+                      color="#74787C"
+                      style={{ marginTop: 1 }}
                     />
-                    <Text style={styles.submitBtnText}>
-                      {isRegistering ? "Daftar Akun Pengguna" : "Masuk ke petaRasa"}
+                    <Text style={styles.noticeText}>
+                      <Text style={styles.noticeTextBold}>Pemilik UMKM? </Text>
+                      Hubungi Admin petaRasa untuk pembuatan akun yang terhubung dengan toko Anda di
+                      database, lalu langsung masuk lewat tab 01 / MASUK di atas.
                     </Text>
                   </View>
-                )}
-              </Pressable>
-
-              <Pressable
-                style={styles.switchModeBtn}
-                onPress={() => {
-                  setIsRegistering((prev) => !prev);
-                  setFeedback(null);
-                }}
-              >
-                <Text style={styles.switchModeText}>
-                  {isRegistering ? "Sudah punya akun? " : "Pengguna baru (Non-Pemilik UMKM)? "}
-                  <Text style={styles.switchModeHighlight}>
-                    {isRegistering ? "Masuk di sini" : "Daftar di sini"}
-                  </Text>
-                </Text>
-              </Pressable>
-
-              <View style={styles.noticeBox}>
-                <Ionicons name="storefront-outline" size={16} color="#489347" style={{ marginTop: 1 }} />
-                <Text style={styles.noticeText}>
-                  <Text style={{ fontWeight: "bold" }}>Pemilik UMKM? </Text>
-                  Hubungi Admin petaRasa untuk pembuatan akun yang terhubung dengan toko Anda di
-                  database, lalu langsung masuk lewat form Login di atas.
-                </Text>
+                </View>
               </View>
             </View>
           </View>

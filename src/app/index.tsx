@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -19,6 +20,14 @@ import { runInitialMigration } from "@/database/migration/seedData";
 import { useAuth } from "@/context/AuthContext";
 import { styles } from "@/styles/umkmStyles";
 
+type SortMode = "skor" | "az" | "za";
+
+const SORT_LABELS: Record<SortMode, string> = {
+  skor: "SKOR TERTINGGI",
+  az: "A - Z",
+  za: "Z - A",
+};
+
 const KATEGORI_KULINER_LIST: KategoriKuliner[] = [
   "Semua",
   "Makanan Berat",
@@ -29,150 +38,106 @@ const KATEGORI_KULINER_LIST: KategoriKuliner[] = [
   "Katering",
 ];
 
-interface SearchHeaderProps {
+interface CatalogToolbarProps {
   searchQuery: string;
   setSearchQuery: (q: string) => void;
+  sortMode: SortMode;
+  setSortMode: (mode: SortMode) => void;
+  showSortMenu: boolean;
+  setShowSortMenu: React.Dispatch<React.SetStateAction<boolean>>;
   selectedCategory: KategoriKuliner;
   setSelectedCategory: (cat: KategoriKuliner) => void;
   filteredCount: number;
   totalCount: number;
   displayUserName: string;
   isStoreOwner: boolean;
-  spotlightItems: UMKMKulinerData[];
-  onOpenSop: () => void;
-  onOpenTeam: () => void;
-  onOpenKelola: () => void;
-  onOpenProfil: () => void;
-  onSelectUMKM: (id: string) => void;
+  isCompact: boolean;
 }
 
-function SearchHeader({
+function CatalogToolbar({
   searchQuery,
   setSearchQuery,
+  sortMode,
+  setSortMode,
+  showSortMenu,
+  setShowSortMenu,
   selectedCategory,
   setSelectedCategory,
   filteredCount,
   totalCount,
   displayUserName,
   isStoreOwner,
-  spotlightItems,
-  onOpenSop,
-  onOpenTeam,
-  onOpenKelola,
-  onOpenProfil,
-  onSelectUMKM,
-}: SearchHeaderProps) {
+  isCompact,
+}: CatalogToolbarProps) {
   return (
-    <View>
-      {/* 1. Top Location & Status Bar */}
-      <View style={styles.topBarRow}>
-        <View style={styles.locationPill}>
-          <Ionicons name="location" size={14} color="#489347" />
-          <Text style={styles.locationText} numberOfLines={1}>
-            Malang Raya & Kampus UMM
-          </Text>
-          <Ionicons name="chevron-down" size={12} color="#667D66" />
+    <View style={{ zIndex: 30 }}>
+      {/* 1. Search Input + Sort Button Row */}
+      <View style={[styles.toolbarRow, isCompact && styles.toolbarRowCompact]}>
+        <View style={styles.searchBox}>
+          <Ionicons name="search" size={18} color="#74787C" />
+          <TextInput
+            placeholder="Cari kedai kuliner, pemilik, atau kota..."
+            placeholderTextColor="#74787C"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            style={styles.searchInput}
+            autoCorrect={false}
+            autoCapitalize="none"
+          />
+          {searchQuery.length > 0 && (
+            <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
+              <Ionicons name="close-circle" size={18} color="#74787C" />
+            </Pressable>
+          )}
         </View>
 
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <Pressable style={styles.topBarActionBtn} onPress={onOpenTeam}>
-            <Ionicons name="information-circle-outline" size={18} color="#489347" />
-          </Pressable>
-        </View>
-      </View>
+        <View style={styles.sortWrapper}>
+          <View style={styles.sortBtnOuter}>
+            <View style={styles.sortBtnShadow} />
+            <Pressable
+              style={({ pressed }) => [styles.sortBtn, pressed && styles.btnPressed]}
+              onPress={() => setShowSortMenu((prev) => !prev)}
+            >
+              <Text style={styles.sortBtnText}>URUTKAN: {SORT_LABELS[sortMode]}</Text>
+              <Ionicons
+                name={showSortMenu ? "chevron-up" : "chevron-down"}
+                size={15}
+                color="#111111"
+              />
+            </Pressable>
+          </View>
 
-      {/* 2. Hero Green Banner Card (matches middle screen in reference image) */}
-      <View style={styles.heroBanner}>
-        <View style={styles.heroBannerContent}>
-          <View style={styles.heroLeft}>
-            <View style={styles.heroTagPill}>
-              <Text style={styles.heroTagText}>STANDAR HIGIENE & HALAL</Text>
+          {showSortMenu && (
+            <View style={styles.sortDropdown}>
+              {(["skor", "az", "za"] as SortMode[]).map((mode) => {
+                const active = sortMode === mode;
+                return (
+                  <Pressable
+                    key={mode}
+                    style={[
+                      styles.sortOptionItem,
+                      active && styles.sortOptionItemActive,
+                    ]}
+                    onPress={() => {
+                      setSortMode(mode);
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <Text style={styles.sortOptionText}>{SORT_LABELS[mode]}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
-            <Text style={styles.heroTitle}>petaRasa UMKM</Text>
-            <Text style={styles.heroSubtitle}>
-              Petunjuk Pasti Kuliner Pilihan & Higienis di Lingkungan Kampus
-            </Text>
-          </View>
-
-          <View style={styles.heroLogoCard}>
-            <Image
-              source={require("@/assets/images/petarasa-logo.png")}
-              style={styles.heroLogoImage}
-              resizeMode="contain"
-            />
-          </View>
-        </View>
-
-        {/* User Greeting Strip */}
-        <View style={styles.userGreetingStrip}>
-          <Text style={styles.userGreetingText} numberOfLines={1}>
-            👋 Halo, {displayUserName}
-          </Text>
-          <View style={styles.userRoleBadge}>
-            <Text style={styles.userRoleBadgeText}>
-              {isStoreOwner ? "PEMILIK TOKO" : "PENGUNJUNG"}
-            </Text>
-          </View>
+          )}
         </View>
       </View>
 
-      {/* 3. Quick Action Row */}
-      <View style={styles.quickActionsRow}>
-        <Pressable
-          style={styles.quickActionItem}
-          onPress={() => onOpenSop()}
-        >
-          <View style={styles.quickActionIconWrapper}>
-            <Ionicons name="ribbon-outline" size={20} color="#489347" />
-          </View>
-          <Text style={styles.quickActionLabel}>Halal & Higiene</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.quickActionItem}
-          onPress={onOpenProfil}
-        >
-          <View style={styles.quickActionIconWrapper}>
-            <Ionicons name="person-outline" size={20} color="#489347" />
-          </View>
-          <Text style={styles.quickActionLabel}>Profil Asesor</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.quickActionItem}
-          onPress={onOpenKelola}
-        >
-          <View style={styles.quickActionIconWrapper}>
-            <Ionicons name="storefront-outline" size={20} color="#489347" />
-          </View>
-          <Text style={styles.quickActionLabel}>Daftar Toko</Text>
-        </Pressable>
-      </View>
-
-      {/* 4. Search Bar */}
-      <View style={styles.searchWrapper}>
-        <Ionicons name="search" size={18} color="#489347" />
-        <TextInput
-          placeholder="Cari kedai kuliner, produk, atau kota..."
-          placeholderTextColor="#94A894"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          style={styles.searchInput}
-          autoCorrect={false}
-          autoCapitalize="none"
-        />
-        {searchQuery.length > 0 && (
-          <Pressable onPress={() => setSearchQuery("")}>
-            <Ionicons name="close-circle" size={18} color="#667D66" />
-          </Pressable>
-        )}
-      </View>
-
-      {/* 5. Category Tabs (Horizontal Pill Scroll) */}
+      {/* 2. Category Filter Chips */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.categoryScroll}
+        contentContainerStyle={styles.categoryScrollContent}
       >
         {KATEGORI_KULINER_LIST.map((item) => {
           const isSelected = selectedCategory === item;
@@ -198,47 +163,23 @@ function SearchHeader({
         })}
       </ScrollView>
 
-      {/* 6. Horizontal Spotlight Row (3 square cards in reference image) */}
-      {spotlightItems.length > 0 && (
-        <View style={styles.spotlightSection}>
-          <View style={styles.spotlightHeaderRow}>
-            <Text style={styles.spotlightTitle}>⭐ Rekomendasi Teratas</Text>
-            <Text style={{ fontSize: 11, color: "#489347", fontWeight: "600" }}>
-              Skor Terbaik
+      {/* 3. User Status & Count Bar */}
+      <View style={styles.metaStrip}>
+        <View style={styles.metaLeft}>
+          <Text style={styles.metaGreeting} numberOfLines={1}>
+            Halo, {displayUserName}
+          </Text>
+          <View style={isStoreOwner ? styles.roleBadgeOwner : styles.roleBadgeGuest}>
+            <Text
+              style={isStoreOwner ? styles.roleBadgeOwnerText : styles.roleBadgeGuestText}
+            >
+              {isStoreOwner ? "PEMILIK TOKO" : "PENGUNJUNG"}
             </Text>
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.spotlightScroll}
-          >
-            {spotlightItems.slice(0, 5).map((umkm) => (
-              <Pressable
-                key={umkm.id}
-                style={styles.spotlightCard}
-                onPress={() => onSelectUMKM(umkm.id)}
-              >
-                <Image
-                  source={umkm.fotoLocal ? umkm.fotoLocal : { uri: umkm.fotoUrl }}
-                  style={styles.spotlightImage}
-                />
-                <Text style={styles.spotlightName} numberOfLines={1}>
-                  {umkm.namaUsaha}
-                </Text>
-                <View style={styles.spotlightPriceBadge}>
-                  <Text style={styles.spotlightPriceText}>★ {umkm.skorTotal}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </ScrollView>
         </View>
-      )}
 
-      {/* 7. Section Title Row */}
-      <View style={styles.sectionTitleRow}>
-        <Text style={styles.sectionTitle}>Daftar Hasil Audit Kuliner</Text>
-        <Text style={styles.sectionCount}>
-          {filteredCount} dari {totalCount} gerai
+        <Text style={styles.metaCountText}>
+          {filteredCount} / {totalCount} GERAI KULINER
         </Text>
       </View>
     </View>
@@ -248,7 +189,7 @@ function SearchHeader({
 function ListFooter() {
   return (
     <View style={styles.footerBox}>
-      <Text style={styles.footerText}>petaRasa • Praktikum Pemrograman Mobile</Text>
+      <Text style={styles.footerText}>PETARASA UMKM • PRAKTIKUM PEMROGRAMAN MOBILE</Text>
       <Text style={styles.footerSubtext}>
         Laboratorium Informatika • Universitas Muhammadiyah Malang
       </Text>
@@ -259,10 +200,24 @@ function ListFooter() {
 export default function Index() {
   const router = useRouter();
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+
+  const isDesktopNav = width >= 768;
+  const isCompactToolbar = width < 640;
+  const numColumns = width >= 1060 ? 4 : width >= 760 ? 3 : width >= 520 ? 2 : 1;
+  const horizontalPadding = width < 520 ? 16 : 20;
+  const innerWidth = Math.min(width, 1180) - horizontalPadding * 2;
+  const gridGap = 18;
+  const cardWidth =
+    numColumns === 1
+      ? innerWidth
+      : Math.floor((innerWidth - gridGap * (numColumns - 1)) / numColumns);
 
   const [allUMKM, setAllUMKM] = useState<UMKMKulinerData[]>([]);
   const [isStoreOwner, setIsStoreOwner] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [sortMode, setSortMode] = useState<SortMode>("skor");
+  const [showSortMenu, setShowSortMenu] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<KategoriKuliner>("Semua");
   const [filteredUMKM, setFilteredUMKM] = useState<UMKMKulinerData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -308,39 +263,48 @@ export default function Index() {
     const hasil = allUMKM.filter((item) => {
       const matchCategory =
         selectedCategory === "Semua" || item.kategori === selectedCategory;
+      const q = searchQuery.trim().toLowerCase();
       const matchSearch =
-        item.namaUsaha.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.namaPemilik.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.lokasiKota.toLowerCase().includes(searchQuery.toLowerCase());
+        !q ||
+        item.namaUsaha.toLowerCase().includes(q) ||
+        item.namaPemilik.toLowerCase().includes(q) ||
+        item.lokasiKota.toLowerCase().includes(q);
       return matchCategory && matchSearch;
     });
-    setFilteredUMKM(hasil);
-  }, [searchQuery, selectedCategory, allUMKM]);
+
+    const sorted = [...hasil].sort((a, b) => {
+      if (sortMode === "az") return a.namaUsaha.localeCompare(b.namaUsaha);
+      if (sortMode === "za") return b.namaUsaha.localeCompare(a.namaUsaha);
+      return b.skorTotal - a.skorTotal;
+    });
+
+    setFilteredUMKM(sorted);
+  }, [searchQuery, selectedCategory, sortMode, allUMKM]);
 
   function getStatusBadge(skor: number) {
     if (skor >= 85) {
       return {
         label: "Sangat Layak",
-        bgBadge: "#E9F5E8",
-        textBadge: "#2B702B",
+        bgBadge: "#52B79B",
+        textBadge: "#111111",
       };
     } else if (skor >= 70) {
       return {
         label: "Cukup Layak",
-        bgBadge: "#EEF2ED",
-        textBadge: "#4A6E4A",
+        bgBadge: "#E4E6E8",
+        textBadge: "#111111",
       };
     } else if (skor >= 55) {
       return {
-        label: "Perlu Pembinaan",
-        bgBadge: "#FEF3C7",
-        textBadge: "#B45309",
+        label: "Pembinaan",
+        bgBadge: "#74787C",
+        textBadge: "#F4F4F4",
       };
     } else {
       return {
         label: "Risiko Tinggi",
         bgBadge: "#FEE2E2",
-        textBadge: "#B91C1C",
+        textBadge: "#991B1B",
       };
     }
   }
@@ -350,175 +314,316 @@ export default function Index() {
     user?.email?.split("@")[0] ||
     "Pengguna";
 
-  // Top 5 stores by score for spotlight row
-  const spotlightItems = [...allUMKM].sort((a, b) => b.skorTotal - a.skorTotal);
-
   const renderUMKMCard = ({ item }: { item: UMKMKulinerData }) => {
     const status = getStatusBadge(item.skorTotal);
+    const clampedScore = Math.min(100, Math.max(0, item.skorTotal));
 
     return (
-      <Pressable
-        style={styles.card}
-        onPress={() => router.push(`/umkm/${item.id}`)}
-      >
-        <Image
-          source={item.fotoLocal ? item.fotoLocal : { uri: item.fotoUrl }}
-          style={styles.cardImage}
-        />
+      <View style={[styles.cardOuter, { width: cardWidth }]}>
+        <View style={styles.cardShadowBackdrop} />
 
-        <View style={styles.cardBody}>
-          <View style={styles.cardHeaderRow}>
-            <Text style={styles.businessName} numberOfLines={1}>
-              {item.namaUsaha}
-            </Text>
-            <View style={styles.categoryBadge}>
-              <Text style={styles.categoryBadgeText}>{item.kategori}</Text>
+        <View style={styles.card}>
+          {/* Top Thumbnail */}
+          <Pressable
+            style={styles.cardImageBox}
+            onPress={() => router.push(`/umkm/${item.id}`)}
+          >
+            <Image
+              source={item.fotoLocal ? item.fotoLocal : { uri: item.fotoUrl }}
+              style={styles.cardImage}
+              resizeMode="cover"
+            />
+            <View style={styles.cardScoreCorner}>
+              <Text style={styles.cardScoreCornerText}>★ {item.skorTotal}</Text>
             </View>
-          </View>
+          </Pressable>
 
-          <Text style={styles.lokasiText} numberOfLines={1}>
-            📍 {item.lokasiKota}
-          </Text>
+          {/* Body */}
+          <View style={styles.cardBody}>
+            <View>
+              <View style={styles.cardTopBlock}>
+                <View style={styles.cardTitleRow}>
+                  <Text style={styles.businessName} numberOfLines={2}>
+                    {item.namaUsaha}
+                  </Text>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      { backgroundColor: status.bgBadge },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusBadgeText,
+                        { color: status.textBadge },
+                      ]}
+                    >
+                      {status.label}
+                    </Text>
+                  </View>
+                </View>
 
-          <View style={styles.penilaianRow}>
-            <View style={styles.penilaianLeft}>
-              <Text style={styles.penilaianText}>Nilai Higiene:</Text>
-              <View
-                style={[
-                  styles.scoreBadgeContainer,
-                  { backgroundColor: status.bgBadge },
-                ]}
-              >
-                <Text style={[styles.scoreBadgeText, { color: status.textBadge }]}>
-                  ⭐ {item.skorTotal}/100 • {status.label}
+                <Text style={styles.cardDescription} numberOfLines={2}>
+                  {item.lokasiKota}
                 </Text>
+              </View>
+
+              {/* Progress / Audit Score Bar */}
+              <View style={styles.progressSection}>
+                <View style={styles.progressHeaderRow}>
+                  <Text style={styles.progressPercentText}>{clampedScore}%</Text>
+                  <Text style={styles.progressMetaText}>SKOR AUDIT / 100</Text>
+                </View>
+                <View style={styles.progressTrack}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      { width: `${clampedScore}%` },
+                    ]}
+                  />
+                </View>
+              </View>
+
+              {/* Metadata Outline Tags */}
+              <View style={styles.tagsContainer}>
+                <View style={styles.metaTag}>
+                  <Text style={styles.metaTagText} numberOfLines={1}>
+                    {item.kategori}
+                  </Text>
+                </View>
+                <View style={styles.metaTag}>
+                  <Text style={styles.metaTagText} numberOfLines={1}>
+                    {item.namaPemilik}
+                  </Text>
+                </View>
+                {item.sertifikatHalal && (
+                  <View style={styles.metaTagHalal}>
+                    <Text style={styles.metaTagHalalText}>HALAL</Text>
+                  </View>
+                )}
               </View>
             </View>
 
-            <View style={styles.cardArrowCircle}>
-              <Ionicons name="arrow-forward" size={14} color="#489347" />
+            {/* Bottom Action CTA Button */}
+            <View style={styles.cardBtnOuter}>
+              <View style={styles.cardBtnShadow} />
+              <Pressable
+                style={({ pressed }) => [
+                  styles.cardBtn,
+                  pressed && styles.btnPressed,
+                ]}
+                onPress={() => router.push(`/umkm/${item.id}`)}
+              >
+                <Text style={styles.cardBtnText}>LIHAT DETAIL</Text>
+                <Ionicons name="arrow-forward" size={14} color="#111111" />
+              </Pressable>
             </View>
           </View>
         </View>
-      </Pressable>
+      </View>
     );
   };
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
+      {/* Sticky Top Navbar */}
+      <View style={styles.navbar}>
+        <View style={styles.navbarInner}>
+          <Pressable
+            style={styles.navbarBrand}
+            onPress={() => {
+              setSelectedCategory("Semua");
+              setSearchQuery("");
+            }}
+          >
+            <Image
+              source={require("@/assets/images/petarasa-logo.png")}
+              style={styles.navbarLogo}
+              resizeMode="contain"
+            />
+            <Text style={styles.navbarBrandText} numberOfLines={1}>
+              {isDesktopNav ? "PETARASA UMKM" : "PETARASA"}
+            </Text>
+          </Pressable>
+
+          <View style={styles.navbarRight}>
+            {isDesktopNav && (
+              <>
+                <Pressable
+                  style={styles.navLinkBtn}
+                  onPress={() => router.push("/docs/halal")}
+                >
+                  <Text style={styles.navLinkText}>KATALOG SOP</Text>
+                </Pressable>
+
+                <Pressable
+                  style={styles.navLinkBtn}
+                  onPress={() => router.push("/about")}
+                >
+                  <Text style={styles.navLinkText}>TENTANG</Text>
+                </Pressable>
+              </>
+            )}
+
+            <View style={styles.navActionOuter}>
+              <View style={styles.navActionShadow} />
+              <Pressable
+                style={({ pressed }) => [
+                  styles.navPrimaryBtn,
+                  pressed && styles.btnPressed,
+                ]}
+                onPress={() => router.push("/(admin)/kelola")}
+              >
+                <Ionicons name="storefront-outline" size={14} color="#111111" />
+                <Text style={styles.navPrimaryBtnText}>
+                  {isStoreOwner ? "TOKO SAYA" : "DAFTAR TOKO"}
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.navActionOuter}>
+              <View style={styles.navActionShadow} />
+              <Pressable
+                style={({ pressed }) => [
+                  styles.navOutlineBtn,
+                  pressed && styles.btnPressed,
+                ]}
+                onPress={() => router.push("/(admin)/profil-asesor")}
+              >
+                <Text style={styles.navOutlineBtnText}>
+                  {isDesktopNav ? "AKUN SAYA" : "AKUN"}
+                </Text>
+                <Ionicons name="chevron-down" size={13} color="#111111" />
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {/* Main Responsive Neobrutalist Grid */}
       <FlatList
+        key={`grid-cols-${numColumns}`}
         data={filteredUMKM}
         keyExtractor={(item) => item.id}
         renderItem={renderUMKMCard}
+        numColumns={numColumns}
+        columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <SearchHeader
+          <CatalogToolbar
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
+            sortMode={sortMode}
+            setSortMode={setSortMode}
+            showSortMenu={showSortMenu}
+            setShowSortMenu={setShowSortMenu}
             selectedCategory={selectedCategory}
             setSelectedCategory={setSelectedCategory}
             filteredCount={filteredUMKM.length}
             totalCount={allUMKM.length}
             displayUserName={displayUserName}
             isStoreOwner={isStoreOwner}
-            spotlightItems={spotlightItems}
-            onOpenSop={() => router.push("/docs/halal")}
-            onOpenTeam={() => router.push("/about")}
-            onOpenKelola={() => router.push("/(admin)/kelola")}
-            onOpenProfil={() => router.push("/(admin)/profil-asesor")}
-            onSelectUMKM={(id) => router.push(`/umkm/${id}`)}
+            isCompact={isCompactToolbar}
           />
         }
+        ListHeaderComponentStyle={{ zIndex: 30 }}
         ListFooterComponent={<ListFooter />}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: horizontalPadding },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshing={isRefreshing}
         onRefresh={() => loadData(true)}
         ListEmptyComponent={
           isLoading ? (
-            <View style={{ padding: 40, alignItems: "center" }}>
-              <ActivityIndicator size="large" color="#489347" />
-              <Text style={{ marginTop: 12, color: "#667D66", fontSize: 13 }}>
-                Memuat daftar gerai kuliner dari database Supabase...
-              </Text>
+            <View style={styles.stateBoxOuter}>
+              <View style={styles.stateBoxShadow} />
+              <View style={styles.stateBox}>
+                <ActivityIndicator size="large" color="#52B79B" />
+                <Text style={styles.stateTitle}>MEMUAT KATALOG GERAI...</Text>
+                <Text style={styles.stateSubtitle}>
+                  Menghubungkan ke database kuliner UMKM petaRasa di Supabase.
+                </Text>
+              </View>
             </View>
           ) : errorMessage ? (
-            <View style={{ padding: 30, alignItems: "center" }}>
-              <Ionicons name="cloud-offline-outline" size={54} color="#ef4444" />
-              <Text style={{ marginTop: 12, color: "#ef4444", fontWeight: "bold", fontSize: 16 }}>
-                Gagal Memuat Data Supabase
-              </Text>
-              <Text
-                style={{
-                  marginTop: 6,
-                  color: "#667D66",
-                  fontSize: 13,
-                  textAlign: "center",
-                  maxWidth: 360,
-                  lineHeight: 18,
-                }}
-              >
-                {errorMessage}
-              </Text>
-              <Pressable
-                style={{
-                  marginTop: 18,
-                  backgroundColor: "#489347",
-                  paddingHorizontal: 20,
-                  paddingVertical: 10,
-                  borderRadius: 12,
-                }}
-                onPress={() => loadData(true)}
-              >
-                <Text style={{ color: "#ffffff", fontWeight: "bold", fontSize: 13 }}>
-                  Coba Hubungkan Lagi
-                </Text>
-              </Pressable>
+            <View style={styles.stateBoxOuter}>
+              <View style={styles.stateBoxShadow} />
+              <View style={styles.stateBox}>
+                <Ionicons name="cloud-offline-outline" size={44} color="#DC2626" />
+                <Text style={styles.stateTitle}>GAGAL MEMUAT DATA SUPABASE</Text>
+                <Text style={styles.stateSubtitle}>{errorMessage}</Text>
+                <View style={[styles.cardBtnOuter, { marginTop: 18 }]}>
+                  <View style={styles.cardBtnShadow} />
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.cardBtn,
+                      { paddingHorizontal: 20 },
+                      pressed && styles.btnPressed,
+                    ]}
+                    onPress={() => loadData(true)}
+                  >
+                    <Text style={styles.cardBtnText}>COBA HUBUNGKAN LAGI</Text>
+                  </Pressable>
+                </View>
+              </View>
             </View>
           ) : (
-            <View style={{ padding: 30, alignItems: "center" }}>
-              <Ionicons name="restaurant-outline" size={48} color="#94A894" />
-              <Text style={{ marginTop: 12, color: "#667D66", fontSize: 14, textAlign: "center" }}>
-                Tidak ada usaha kuliner yang cocok dengan filter pencarian.
-              </Text>
+            <View style={styles.stateBoxOuter}>
+              <View style={styles.stateBoxShadow} />
+              <View style={styles.stateBox}>
+                <Ionicons name="restaurant-outline" size={42} color="#74787C" />
+                <Text style={styles.stateTitle}>GERAI TIDAK DITEMUKAN</Text>
+                <Text style={styles.stateSubtitle}>
+                  Tidak ada usaha kuliner yang cocok dengan filter pencarian saat ini.
+                </Text>
+              </View>
             </View>
           )
         }
       />
 
-      {/* 8. Bottom Navigation Bar (matches bottom tabs in reference image) */}
-      <View style={styles.bottomNavBar}>
-        <Pressable style={styles.bottomNavItem} onPress={() => {}}>
-          <Ionicons name="home" size={22} color="#489347" />
-          <Text style={[styles.bottomNavText, styles.bottomNavTextActive]}>Beranda</Text>
-        </Pressable>
+      {/* Mobile-Only Bottom Nav Bar */}
+      {!isDesktopNav && (
+        <View style={styles.bottomNavBar}>
+          <Pressable
+            style={[styles.bottomNavItem, styles.bottomNavItemActive]}
+            onPress={() => {}}
+          >
+            <Ionicons name="home" size={18} color="#111111" />
+            <Text style={[styles.bottomNavText, styles.bottomNavTextActive]}>
+              Beranda
+            </Text>
+          </Pressable>
 
-        <Pressable
-          style={styles.bottomNavItem}
-          onPress={() => router.push("/docs/halal")}
-        >
-          <Ionicons name="grid-outline" size={22} color="#7E967E" />
-          <Text style={styles.bottomNavText}>Katalog SOP</Text>
-        </Pressable>
+          <Pressable
+            style={styles.bottomNavItem}
+            onPress={() => router.push("/docs/halal")}
+          >
+            <Ionicons name="grid-outline" size={18} color="#74787C" />
+            <Text style={styles.bottomNavText}>SOP</Text>
+          </Pressable>
 
-        {isStoreOwner && (
           <Pressable
             style={styles.bottomNavItem}
             onPress={() => router.push("/(admin)/kelola")}
           >
-            <Ionicons name="storefront-outline" size={22} color="#7E967E" />
-            <Text style={styles.bottomNavText}>Toko Saya</Text>
+            <Ionicons name="storefront-outline" size={18} color="#74787C" />
+            <Text style={styles.bottomNavText}>
+              {isStoreOwner ? "Toko" : "Daftar"}
+            </Text>
           </Pressable>
-        )}
 
-        <Pressable
-          style={styles.bottomNavItem}
-          onPress={() => router.push("/(admin)/profil-asesor")}
-        >
-          <Ionicons name="person-outline" size={22} color="#7E967E" />
-          <Text style={styles.bottomNavText}>Akun Saya</Text>
-        </Pressable>
-      </View>
+          <Pressable
+            style={styles.bottomNavItem}
+            onPress={() => router.push("/(admin)/profil-asesor")}
+          >
+            <Ionicons name="person-outline" size={18} color="#74787C" />
+            <Text style={styles.bottomNavText}>Akun</Text>
+          </Pressable>
+        </View>
+      )}
     </SafeAreaView>
   );
 }

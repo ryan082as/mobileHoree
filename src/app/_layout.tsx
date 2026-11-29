@@ -35,20 +35,13 @@ function RootLayoutNav() {
         <StatusBar style="light" />
         <View
           style={{
-            backgroundColor: "#ffffff",
-            borderRadius: 20,
-            padding: 12,
+            backgroundColor: "transparent",
             marginBottom: 20,
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.15,
-            shadowRadius: 10,
-            elevation: 6,
           }}
         >
           <Image
             source={require("@/assets/images/petarasa-logo.png")}
-            style={{ width: 90, height: 90 }}
+            style={{ width: 96, height: 96 }}
             resizeMode="contain"
           />
         </View>
@@ -128,6 +121,7 @@ function RootLayoutNav() {
         <Stack.Screen
           name="docs/[...slug]"
           options={{
+            headerShown: false,
             title: "Panduan Regulasi & SOP",
             headerBackTitle: "Beranda",
           }}
@@ -136,6 +130,7 @@ function RootLayoutNav() {
         <Stack.Screen
           name="about"
           options={{
+            headerShown: false,
             title: "Profil Tim Pengembang",
             headerBackTitle: "Beranda",
           }}
