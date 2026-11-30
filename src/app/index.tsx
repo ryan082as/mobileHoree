@@ -161,26 +161,6 @@ function CatalogToolbar({
           );
         })}
       </ScrollView>
-
-      {/* 3. User Status & Count Bar */}
-      <View style={styles.metaStrip}>
-        <View style={styles.metaLeft}>
-          <Text style={styles.metaGreeting} numberOfLines={1}>
-            Halo, {displayUserName}
-          </Text>
-          <View style={isStoreOwner ? styles.roleBadgeOwner : styles.roleBadgeGuest}>
-            <Text
-              style={isStoreOwner ? styles.roleBadgeOwnerText : styles.roleBadgeGuestText}
-            >
-              {isStoreOwner ? "PEMILIK TOKO" : "PENGUNJUNG"}
-            </Text>
-          </View>
-        </View>
-
-        <Text style={styles.metaCountText}>
-          {filteredCount} / {totalCount} GERAI KULINER
-        </Text>
-      </View>
     </View>
   );
 }
@@ -188,9 +168,8 @@ function CatalogToolbar({
 function ListFooter() {
   return (
     <View style={styles.footerBox}>
-      <Text style={styles.footerText}>PETARASA UMKM • PRAKTIKUM PEMROGRAMAN MOBILE</Text>
       <Text style={styles.footerSubtext}>
-        Laboratorium Informatika • Universitas Muhammadiyah Malang
+        © 2026 PetaRasa UMKM • Kebijakan Privasi • Syarat Ketentuan
       </Text>
     </View>
   );
@@ -308,6 +287,8 @@ export default function Index() {
   const renderUMKMCard = ({ item }: { item: UMKMKulinerData }) => {
     const status = getStatusBadge(item.skorTotal);
     const clampedScore = Math.min(100, Math.max(0, item.skorTotal));
+    const ratingValue = clampedScore / 20;
+    const starRating = ratingValue.toFixed(1);
 
     return (
       <View style={[styles.cardOuter, { width: cardWidth }]}>
@@ -324,9 +305,6 @@ export default function Index() {
               style={styles.cardImage}
               resizeMode="cover"
             />
-            <View style={styles.cardScoreCorner}>
-              <Text style={styles.cardScoreCornerText}>★ {item.skorTotal}</Text>
-            </View>
           </Pressable>
 
           {/* Body */}
@@ -337,21 +315,6 @@ export default function Index() {
                   <Text style={styles.businessName} numberOfLines={2}>
                     {item.namaUsaha}
                   </Text>
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      { backgroundColor: status.bgBadge },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusBadgeText,
-                        { color: status.textBadge },
-                      ]}
-                    >
-                      {status.label}
-                    </Text>
-                  </View>
                 </View>
 
                 <Text style={styles.cardDescription} numberOfLines={2}>
@@ -359,19 +322,31 @@ export default function Index() {
                 </Text>
               </View>
 
-              {/* Progress / Audit Score Bar */}
+              {/* Rating & Bintang */}
               <View style={styles.progressSection}>
                 <View style={styles.progressHeaderRow}>
-                  <Text style={styles.progressPercentText}>{clampedScore}%</Text>
-                  <Text style={styles.progressMetaText}>SKOR AUDIT / 100</Text>
-                </View>
-                <View style={styles.progressTrack}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      { width: `${clampedScore}%` },
-                    ]}
-                  />
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+                    {[1, 2, 3, 4, 5].map((idx) => {
+                      const iconName =
+                        ratingValue >= idx
+                          ? "star"
+                          : ratingValue >= idx - 0.5
+                          ? "star-half"
+                          : "star-outline";
+                      return (
+                        <Ionicons
+                          key={idx}
+                          name={iconName}
+                          size={15}
+                          color="#F59E0B"
+                        />
+                      );
+                    })}
+                    <Text style={[styles.progressPercentText, { marginLeft: 5 }]}>
+                      {starRating}
+                    </Text>
+                  </View>
+                  <Text style={styles.progressMetaText}>RATING / 5.0</Text>
                 </View>
               </View>
 
@@ -438,24 +413,6 @@ export default function Index() {
           </Pressable>
 
           <View style={styles.navbarRight}>
-            {isDesktopNav && (
-              <>
-                <Pressable
-                  style={styles.navLinkBtn}
-                  onPress={() => router.push("/docs/halal")}
-                >
-                  <Text style={styles.navLinkText}>KATALOG SOP</Text>
-                </Pressable>
-
-                <Pressable
-                  style={styles.navLinkBtn}
-                  onPress={() => router.push("/about")}
-                >
-                  <Text style={styles.navLinkText}>TENTANG</Text>
-                </Pressable>
-              </>
-            )}
-
             <View style={styles.navActionOuter}>
               <View style={styles.navActionShadow} />
               <Pressable

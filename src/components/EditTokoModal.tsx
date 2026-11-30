@@ -11,6 +11,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { updateUMKM } from "@/services/umkmService";
 import { KategoriKuliner, UMKMKulinerData } from "@/types/umkm";
+import { styles } from "@/styles/kelolaStyles";
 
 const KATEGORI_PILIHAN: Exclude<KategoriKuliner, "Semua">[] = [
   "Makanan Berat",
@@ -83,199 +84,151 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
 
   return (
     <Modal visible={Boolean(store)} transparent animationType="fade" onRequestClose={onClose}>
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: "rgba(0,0,0,0.45)",
-          justifyContent: "center",
-          padding: 16,
-        }}
-      >
-        <View
-          style={{
-            backgroundColor: "#ffffff",
-            borderRadius: 16,
-            padding: 20,
-            maxWidth: 440,
-            width: "100%",
-            maxHeight: "90%",
-            alignSelf: "center",
-          }}
-        >
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <Text style={{ fontSize: 17, fontWeight: "bold", color: "#1B331B", marginBottom: 4 }}>
-              Edit Profil Toko Saya
-            </Text>
-            <Text style={{ fontSize: 11, color: "#667D66", marginBottom: 12 }}>
-              Perubahan hanya berlaku pada gerai milik akun Anda. Skor audit tetap dikunci Admin.
-            </Text>
+      <View style={styles.modalOverlay}>
+        <View style={[styles.modalOuter, { maxWidth: 480, maxHeight: "90%" }]}>
+          <View style={styles.modalShadow} />
+          <View style={[styles.modalCard, { maxHeight: "100%" }]}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              <Text style={styles.modalTitle}>EDIT PROFIL TOKO SAYA</Text>
+              <Text style={styles.modalSubtitle}>
+                Perubahan hanya berlaku pada gerai milik akun Anda. Skor audit tetap dikunci Admin.
+              </Text>
 
-            {errorText && (
-              <View
-                style={{
-                  backgroundColor: "#FEF2F2",
-                  borderColor: "#FECACA",
-                  borderWidth: 1,
-                  borderRadius: 8,
-                  padding: 10,
-                  marginBottom: 12,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 6,
-                }}
+              {errorText && (
+                <View
+                  style={{
+                    backgroundColor: "#FEE2E2",
+                    borderColor: "#991B1B",
+                    borderWidth: 2,
+                    padding: 10,
+                    marginBottom: 14,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <Ionicons name="alert-circle" size={16} color="#991B1B" />
+                  <Text style={{ fontSize: 12, fontWeight: "700", color: "#991B1B", flex: 1 }}>
+                    {errorText}
+                  </Text>
+                </View>
+              )}
+
+              <Text style={styles.modalLabel}>NAMA USAHA</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholderTextColor="#74787C"
+                value={namaUsaha}
+                onChangeText={setNamaUsaha}
+              />
+
+              <Text style={styles.modalLabel}>NAMA PEMILIK</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholderTextColor="#74787C"
+                value={namaPemilik}
+                onChangeText={setNamaPemilik}
+              />
+
+              <Text style={styles.modalLabel}>KATEGORI KULINER</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginBottom: 14 }}
               >
-                <Ionicons name="alert-circle" size={16} color="#B91C1C" />
-                <Text style={{ fontSize: 12, color: "#B91C1C", flex: 1 }}>{errorText}</Text>
-              </View>
-            )}
-
-            <Text style={{ fontSize: 12, fontWeight: "600", color: "#4A6E4A", marginBottom: 4 }}>
-              Nama Usaha
-            </Text>
-            <TextInput
-              style={{
-                borderWidth: 1,
-                borderColor: "#D7E7D4",
-                borderRadius: 8,
-                padding: 10,
-                marginBottom: 10,
-                color: "#1B331B",
-              }}
-              value={namaUsaha}
-              onChangeText={setNamaUsaha}
-            />
-
-            <Text style={{ fontSize: 12, fontWeight: "600", color: "#4A6E4A", marginBottom: 4 }}>
-              Nama Pemilik
-            </Text>
-            <TextInput
-              style={{
-                borderWidth: 1,
-                borderColor: "#D7E7D4",
-                borderRadius: 8,
-                padding: 10,
-                marginBottom: 10,
-                color: "#1B331B",
-              }}
-              value={namaPemilik}
-              onChangeText={setNamaPemilik}
-            />
-
-            <Text style={{ fontSize: 12, fontWeight: "600", color: "#4A6E4A", marginBottom: 6 }}>
-              Kategori Kuliner
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ marginBottom: 10 }}
-            >
-              <View style={{ flexDirection: "row", gap: 6 }}>
-                {KATEGORI_PILIHAN.map((cat) => {
-                  const selected = kategori === cat;
-                  return (
-                    <Pressable
-                      key={cat}
-                      onPress={() => setKategori(cat)}
-                      style={{
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        borderRadius: 16,
-                        borderWidth: 1,
-                        borderColor: selected ? "#489347" : "#D7E7D4",
-                        backgroundColor: selected ? "#E9F5E8" : "#F9FAFB",
-                      }}
-                    >
-                      <Text
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  {KATEGORI_PILIHAN.map((cat) => {
+                    const selected = kategori === cat;
+                    return (
+                      <Pressable
+                        key={cat}
+                        onPress={() => setKategori(cat)}
                         style={{
-                          fontSize: 11,
-                          fontWeight: selected ? "700" : "500",
-                          color: selected ? "#489347" : "#4A6E4A",
+                          paddingHorizontal: 12,
+                          paddingVertical: 7,
+                          borderWidth: 2,
+                          borderColor: "#111111",
+                          backgroundColor: selected ? "#52B79B" : "#FFFFFF",
                         }}
                       >
-                        {cat}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: "800",
+                            letterSpacing: 0.5,
+                            textTransform: "uppercase",
+                            color: "#111111",
+                          }}
+                        >
+                          {cat}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+
+              <Text style={styles.modalLabel}>LOKASI TOKO</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholderTextColor="#74787C"
+                value={lokasiKota}
+                onChangeText={setLokasiKota}
+              />
+
+              <Text style={styles.modalLabel}>TAHUN BERDIRI</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholderTextColor="#74787C"
+                keyboardType="numeric"
+                value={tahunBerdiri}
+                onChangeText={setTahunBerdiri}
+              />
+
+              <Text style={styles.modalLabel}>URL FOTO GERAI (OPSIONAL)</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Kosongkan untuk tetap memakai foto bawaan"
+                placeholderTextColor="#74787C"
+                autoCapitalize="none"
+                autoCorrect={false}
+                value={fotoUrl}
+                onChangeText={setFotoUrl}
+              />
+
+              <View style={styles.modalActionsRow}>
+                <View style={styles.shadowBtnOuter}>
+                  <View style={styles.shadowBtnBackdrop} />
+                  <Pressable
+                    style={({ pressed }) => [styles.outlineBtn, pressed && styles.btnPressed]}
+                    onPress={onClose}
+                  >
+                    <Text style={styles.btnText}>BATAL</Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.shadowBtnOuter}>
+                  <View style={styles.shadowBtnBackdrop} />
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.primaryBtn,
+                      { paddingHorizontal: 18 },
+                      pressed && !saving && styles.btnPressed,
+                      saving && { opacity: 0.65 },
+                    ]}
+                    onPress={handleSave}
+                    disabled={saving}
+                  >
+                    {saving ? (
+                      <ActivityIndicator size="small" color="#111111" />
+                    ) : (
+                      <Text style={styles.btnText}>SIMPAN PERUBAHAN</Text>
+                    )}
+                  </Pressable>
+                </View>
               </View>
             </ScrollView>
-
-            <Text style={{ fontSize: 12, fontWeight: "600", color: "#4A6E4A", marginBottom: 4 }}>
-              Lokasi Toko
-            </Text>
-            <TextInput
-              style={{
-                borderWidth: 1,
-                borderColor: "#D7E7D4",
-                borderRadius: 8,
-                padding: 10,
-                marginBottom: 10,
-                color: "#1B331B",
-              }}
-              value={lokasiKota}
-              onChangeText={setLokasiKota}
-            />
-
-            <Text style={{ fontSize: 12, fontWeight: "600", color: "#4A6E4A", marginBottom: 4 }}>
-              Tahun Berdiri
-            </Text>
-            <TextInput
-              style={{
-                borderWidth: 1,
-                borderColor: "#D7E7D4",
-                borderRadius: 8,
-                padding: 10,
-                marginBottom: 10,
-                color: "#1B331B",
-              }}
-              keyboardType="numeric"
-              value={tahunBerdiri}
-              onChangeText={setTahunBerdiri}
-            />
-
-            <Text style={{ fontSize: 12, fontWeight: "600", color: "#4A6E4A", marginBottom: 4 }}>
-              URL Foto Gerai (Opsional)
-            </Text>
-            <TextInput
-              style={{
-                borderWidth: 1,
-                borderColor: "#D7E7D4",
-                borderRadius: 8,
-                padding: 10,
-                marginBottom: 14,
-                color: "#1B331B",
-              }}
-              placeholder="Kosongkan untuk tetap memakai foto bawaan"
-              placeholderTextColor="#94A894"
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={fotoUrl}
-              onChangeText={setFotoUrl}
-            />
-
-            <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 10 }}>
-              <Pressable style={{ paddingHorizontal: 14, paddingVertical: 10 }} onPress={onClose}>
-                <Text style={{ color: "#667D66", fontWeight: "600" }}>Batal</Text>
-              </Pressable>
-              <Pressable
-                style={{
-                  backgroundColor: "#489347",
-                  paddingHorizontal: 18,
-                  paddingVertical: 10,
-                  borderRadius: 8,
-                  opacity: saving ? 0.65 : 1,
-                }}
-                onPress={handleSave}
-                disabled={saving}
-              >
-                {saving ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <Text style={{ color: "#ffffff", fontWeight: "bold" }}>Simpan Perubahan</Text>
-                )}
-              </Pressable>
-            </View>
-          </ScrollView>
+          </View>
         </View>
       </View>
     </Modal>

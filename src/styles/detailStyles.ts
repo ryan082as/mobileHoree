@@ -182,6 +182,10 @@ export const styles = StyleSheet.create({
   },
 
   // Section 1: Store Profile Card (Banner + INSTRUKTUR identity row + 3-col metrics)
+  heroRowDesktop: {
+    flexDirection: "row",
+    alignItems: "stretch",
+  },
   bannerBox: {
     width: "100%",
     height: 200,
@@ -189,6 +193,15 @@ export const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: "#111111",
     position: "relative",
+    overflow: "hidden",
+  },
+  bannerBoxDesktop: {
+    width: 340,
+    height: "auto",
+    minHeight: 210,
+    borderBottomWidth: 0,
+    borderRightWidth: 2,
+    borderRightColor: "#111111",
   },
   bannerImage: {
     width: "100%",
@@ -217,6 +230,11 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     padding: 22,
     gap: 18,
+  },
+  profileBodyDesktop: {
+    flex: 1,
+    paddingHorizontal: 26,
+    paddingVertical: 24,
   },
   profileBodyCompact: {
     flexDirection: "column",

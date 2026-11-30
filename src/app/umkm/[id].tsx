@@ -317,38 +317,46 @@ export default function DetailAuditScreen() {
           <View style={styles.cardOuter}>
             <View style={styles.cardShadowBackdrop} />
             <View style={styles.card}>
-              {/* Store Banner Photo */}
-              <View style={styles.bannerBox}>
-                <Image
-                  source={gerai.fotoLocal ? gerai.fotoLocal : { uri: gerai.fotoUrl }}
-                  style={styles.bannerImage}
-                  resizeMode="cover"
-                />
-                <View style={styles.bannerStatusOverlay}>
-                  <Text style={styles.bannerStatusText}>{gerai.statusKelayakan}</Text>
-                </View>
-              </View>
-
-              {/* Identity Row */}
-              <View style={[styles.profileBody, isCompact && styles.profileBodyCompact]}>
-                <View style={styles.avatarCircle}>
-                  <Ionicons name="storefront" size={28} color="#111111" />
+              <View style={!isCompact ? styles.heroRowDesktop : undefined}>
+                {/* Store Banner Photo */}
+                <View style={[styles.bannerBox, !isCompact && styles.bannerBoxDesktop]}>
+                  <Image
+                    source={gerai.fotoLocal ? gerai.fotoLocal : { uri: gerai.fotoUrl }}
+                    style={styles.bannerImage}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.bannerStatusOverlay}>
+                    <Text style={styles.bannerStatusText}>{gerai.statusKelayakan}</Text>
+                  </View>
                 </View>
 
-                <View style={styles.profileInfoCol}>
-                  <View style={styles.titleRow}>
-                    <Text style={styles.storeTitle}>{gerai.namaUsaha}</Text>
-                    <View style={styles.categoryBadge}>
-                      <Text style={styles.categoryBadgeText}>{gerai.kategori}</Text>
-                    </View>
+                {/* Identity Row */}
+                <View
+                  style={[
+                    styles.profileBody,
+                    !isCompact && styles.profileBodyDesktop,
+                    isCompact && styles.profileBodyCompact,
+                  ]}
+                >
+                  <View style={styles.avatarCircle}>
+                    <Ionicons name="storefront" size={28} color="#111111" />
                   </View>
 
-                  <Text style={styles.metaLine}>
-                    PEMILIK: {gerai.namaPemilik} • BERDIRI {gerai.tahunBerdiri}
-                    {gerai.sertifikatHalal ? " • HALAL" : ""}
-                  </Text>
+                  <View style={styles.profileInfoCol}>
+                    <View style={styles.titleRow}>
+                      <Text style={styles.storeTitle}>{gerai.namaUsaha}</Text>
+                      <View style={styles.categoryBadge}>
+                        <Text style={styles.categoryBadgeText}>{gerai.kategori}</Text>
+                      </View>
+                    </View>
 
-                  <Text style={styles.addressText}>{gerai.lokasiKota}</Text>
+                    <Text style={styles.metaLine}>
+                      PEMILIK: {gerai.namaPemilik} • BERDIRI {gerai.tahunBerdiri}
+                      {gerai.sertifikatHalal ? " • HALAL" : ""}
+                    </Text>
+
+                    <Text style={styles.addressText}>{gerai.lokasiKota}</Text>
+                  </View>
                 </View>
               </View>
 
@@ -370,21 +378,34 @@ export default function DetailAuditScreen() {
                 </View>
               )}
 
-              {/* 3-Column Metrics Strip */}
+              {/* Rating Strip */}
               <View style={styles.statsStrip}>
-                <View style={[styles.statCell, styles.statCellBorder]}>
-                  <Text style={styles.statValue}>{gerai.skorTotal}/100</Text>
-                  <Text style={styles.statLabel}>SKOR AUDIT</Text>
-                </View>
-                <View style={[styles.statCell, styles.statCellBorder]}>
-                  <Text style={styles.statValue}>★ {rataRataRating}</Text>
-                  <Text style={styles.statLabel}>{ulasanList.length} ULASAN</Text>
-                </View>
                 <View style={styles.statCell}>
-                  <Text style={styles.statValue}>
-                    {totalMenuCount.toLocaleString("id-ID")}
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 4 }}>
+                    {[1, 2, 3, 4, 5].map((idx) => {
+                      const numericRating = Number(rataRataRating) || 0;
+                      const iconName =
+                        numericRating >= idx
+                          ? "star"
+                          : numericRating >= idx - 0.5
+                          ? "star-half"
+                          : "star-outline";
+                      return (
+                        <Ionicons
+                          key={idx}
+                          name={iconName}
+                          size={18}
+                          color="#F59E0B"
+                        />
+                      );
+                    })}
+                    <Text style={[styles.statValue, { marginLeft: 6 }]}>
+                      {rataRataRating} / 5.0
+                    </Text>
+                  </View>
+                  <Text style={styles.statLabel}>
+                    RATING PELANGGAN • {ulasanList.length} ULASAN
                   </Text>
-                  <Text style={styles.statLabel}>MENU TERDAFTAR</Text>
                 </View>
               </View>
             </View>
@@ -504,6 +525,10 @@ export default function DetailAuditScreen() {
                     menuList.map((item, index) => {
                       const rowNum = menuPage * menuPageSize + index + 1;
                       const isLast = index === menuList.length - 1;
+                      const cleanNama = item.nama.replace(/\s*#\d+$/g, "");
+                      const cleanDeskripsi = item.deskripsi
+                        ? item.deskripsi.replace(/\s*\(Varian menu #\d+\)/g, "")
+                        : "";
                       return (
                         <View
                           key={item.id}
@@ -519,10 +544,10 @@ export default function DetailAuditScreen() {
                           </View>
 
                           <View style={styles.colName}>
-                            <Text style={styles.menuName}>{item.nama}</Text>
-                            {item.deskripsi ? (
+                            <Text style={styles.menuName}>{cleanNama}</Text>
+                            {cleanDeskripsi ? (
                               <Text style={styles.menuDesc} numberOfLines={2}>
-                                {item.deskripsi}
+                                {cleanDeskripsi}
                               </Text>
                             ) : null}
                           </View>

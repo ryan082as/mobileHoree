@@ -645,4 +645,17 @@ export const styles = StyleSheet.create({
     color: "#111111",
     marginTop: 2,
   },
+  footerBox: {
+    marginTop: 20,
+    paddingTop: 16,
+    borderTopWidth: 2,
+    borderTopColor: "#111111",
+    alignItems: "center",
+  },
+  footerSubtext: {
+    fontSize: 11,
+    color: "#74787C",
+    marginTop: 4,
+    textAlign: "center",
+  },
 });

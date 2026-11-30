@@ -20,7 +20,7 @@ import { TokenManager } from "@/services/tokenManager";
 import { UMKMKulinerData } from "@/types/umkm";
 import { styles } from "@/styles/profilStyles";
 
-type ActiveTab = "menu" | "layanan" | "token";
+type ActiveTab = "layanan" | "token";
 
 interface TableRowItem {
   id: string;
@@ -43,7 +43,7 @@ export default function ProfilAsesorScreen() {
   const { width } = useWindowDimensions();
   const isCompact = width < 640;
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>("menu");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("layanan");
   const [loggingOut, setLoggingOut] = useState(false);
   const [ownedStores, setOwnedStores] = useState<UMKMKulinerData[]>([]);
   const [showMemberTicket, setShowMemberTicket] = useState(false);
@@ -132,61 +132,7 @@ export default function ProfilAsesorScreen() {
     ]);
   };
 
-  const menuRows: TableRowItem[] = [
-    {
-      id: "toko",
-      icon: "storefront-outline",
-      title: isStoreOwner ? "Toko Saya" : "ID Digital Asesor",
-      description: isStoreOwner
-        ? `Kelola profil, foto, dan daftar menu gerai (${ownedStores.map((s) => s.namaUsaha).join(", ")}).`
-        : "Tampilkan kartu verifikasi digital dan barcode asesor publik petaRasa.",
-      actionLabel: "BUKA",
-      onPress: () =>
-        isStoreOwner ? router.push("/(admin)/kelola") : setShowMemberTicket(true),
-    },
-    {
-      id: "halal",
-      icon: "document-text-outline",
-      title: "Standar Halal",
-      description: "Panduan regulasi sertifikasi Halal MUI & standar bahan pangan UMKM.",
-      actionLabel: "LIHAT",
-      onPress: () => router.push("/docs/halal"),
-    },
-    {
-      id: "higiene",
-      icon: "shield-checkmark-outline",
-      title: "Audit Higiene",
-      description: "SOP kebersihan dapur, penyimpanan bahan baku, dan sanitasi gerai kuliner.",
-      actionLabel: "LIHAT",
-      onPress: () => router.push("/docs/higiene"),
-    },
-    {
-      id: "about",
-      icon: "people-outline",
-      title: "Tim Pengembang",
-      description: "Informasi proyek petaRasa UMKM — Laboratorium Informatika UMM.",
-      actionLabel: "INFO",
-      onPress: () => router.push("/about"),
-    },
-  ];
-
   const layananRows: TableRowItem[] = [
-    {
-      id: "id-digital",
-      icon: "card-outline",
-      title: "ID Digital & Barcode",
-      description: `Kartu identitas digital terdaftar (${uidShort}) untuk verifikasi lapangan.`,
-      actionLabel: "BUKA ID",
-      onPress: () => setShowMemberTicket(true),
-    },
-    {
-      id: "bpom",
-      icon: "checkmark-done-circle-outline",
-      title: "Regulasi P-IRT & BPOM",
-      description: "Referensi izin edar P-IRT dan BPOM bagi usaha makanan & minuman.",
-      actionLabel: "LIHAT",
-      onPress: () => router.push("/docs/bpom"),
-    },
     ...(isStoreOwner
       ? [
           {
@@ -200,15 +146,6 @@ export default function ProfilAsesorScreen() {
         ]
       : []),
     {
-      id: "info-akun",
-      icon: "settings-outline",
-      title: "Detail Kredensial Akun",
-      description: `Email: ${displayEmail} • UID: ${uidShort}`,
-      actionLabel: "CEK",
-      onPress: () =>
-        Alert.alert("Info Akun", `Email: ${displayEmail}\nUID: ${user?.id || "-"}`),
-    },
-    {
       id: "bantuan",
       icon: "headset-outline",
       title: "Pusat Bantuan Admin",
@@ -220,23 +157,12 @@ export default function ProfilAsesorScreen() {
           "Email: admin@petarasa.id\nWhatsApp: +62 812-3456-7890\nLaboratorium Informatika UMM"
         ),
     },
-    {
-      id: "logout-row",
-      icon: "log-out-outline",
-      title: "Keluar dari Akun",
-      description: "Akhiri sesi aktif dan hapus token autentikasi dari perangkat ini.",
-      actionLabel: "KELUAR",
-      danger: true,
-      onPress: handleLogout,
-    },
   ];
 
-  const activeRows = activeTab === "menu" ? menuRows : layananRows;
+  const activeRows = layananRows;
 
   const activeHeaderTitle =
-    activeTab === "menu"
-      ? "MENU & AKTIVITAS"
-      : activeTab === "layanan"
+    activeTab === "layanan"
       ? "LAYANAN APLIKASI"
       : "TOKEN JWT (EXPO SECURESTORE)";
 
@@ -269,19 +195,6 @@ export default function ProfilAsesorScreen() {
                 <Text style={styles.navBrandText}>AKUN SAYA</Text>
               </View>
             )}
-          </View>
-
-          <View style={styles.navRight}>
-            <View style={styles.shadowBtnOuter}>
-              <View style={styles.shadowBtnBackdrop} />
-              <Pressable
-                style={({ pressed }) => [styles.navPrimaryBtn, pressed && styles.btnPressed]}
-                onPress={() => setShowMemberTicket(true)}
-              >
-                <Ionicons name="qr-code-outline" size={14} color="#111111" />
-                <Text style={styles.navBtnText}>ID DIGITAL</Text>
-              </Pressable>
-            </View>
           </View>
         </View>
       </View>
@@ -335,24 +248,6 @@ export default function ProfilAsesorScreen() {
                 </Text>
               </View>
             </View>
-
-            {/* 3-Column Metrics Strip */}
-            <View style={styles.statsStrip}>
-              <View style={[styles.statCell, styles.statCellBorder]}>
-                <Text style={styles.statValue}>399</Text>
-                <Text style={styles.statLabel}>POIN AUDIT</Text>
-              </View>
-              <View style={[styles.statCell, styles.statCellBorder]}>
-                <Text style={styles.statValue}>
-                  {isStoreOwner ? ownedStores.length : 12}
-                </Text>
-                <Text style={styles.statLabel}>GERAI TERVERIFIKASI</Text>
-              </View>
-              <View style={styles.statCell}>
-                <Text style={styles.statValue}>100%</Text>
-                <Text style={styles.statLabel}>REPUTASI</Text>
-              </View>
-            </View>
           </View>
         </View>
 
@@ -365,7 +260,7 @@ export default function ProfilAsesorScreen() {
         <View style={styles.cardOuter}>
           <View style={styles.cardShadowBackdrop} />
           <View style={styles.card}>
-            {/* Card Header + 3-Segment Switcher (MENU | LAYANAN | TOKEN JWT) */}
+            {/* Card Header + 2-Segment Switcher (LAYANAN | TOKEN JWT) */}
             <View style={styles.tableCardHeader}>
               <View>
                 <Text style={styles.tableCardTitle}>{activeHeaderTitle}</Text>
@@ -375,24 +270,6 @@ export default function ProfilAsesorScreen() {
               </View>
 
               <View style={styles.segmentGroup}>
-                <Pressable
-                  style={[
-                    styles.segmentBtn,
-                    styles.segmentBtnDivider,
-                    activeTab === "menu" && styles.segmentBtnActive,
-                  ]}
-                  onPress={() => setActiveTab("menu")}
-                >
-                  <Text
-                    style={[
-                      styles.segmentBtnText,
-                      activeTab === "menu" && styles.segmentBtnTextActive,
-                    ]}
-                  >
-                    MENU
-                  </Text>
-                </Pressable>
-
                 <Pressable
                   style={[
                     styles.segmentBtn,

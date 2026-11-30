@@ -115,11 +115,6 @@ function StoreManageCard({
               <View style={styles.storeInfoCol}>
                 <View style={styles.storeNameRow}>
                   <Text style={styles.storeName}>{item.namaUsaha}</Text>
-                  <View style={styles.scoreBadge}>
-                    <Text style={styles.scoreBadgeText}>
-                      SKOR {item.skorTotal} • {item.statusKelayakan}
-                    </Text>
-                  </View>
                 </View>
 
                 <Text style={styles.storeMetaLine}>
@@ -127,6 +122,9 @@ function StoreManageCard({
                 </Text>
 
                 <Text style={styles.storeAddressText}>{item.lokasiKota}</Text>
+                <Text style={[styles.storeMetaLine, { marginTop: 4 }]}>
+                  EMAIL: {accountEmail}
+                </Text>
               </View>
             </Pressable>
 
@@ -175,15 +173,6 @@ function StoreManageCard({
             </View>
           </View>
 
-          <View style={styles.storeLockFooter}>
-            <View style={styles.storeLockLeft}>
-              <Ionicons name="shield-checkmark-outline" size={14} color="#111111" />
-              <Text style={styles.storeLockText}>
-                PROFIL & MENU TERBUKA • NILAI AUDIT DIKUNCI ADMIN
-              </Text>
-            </View>
-            <Text style={styles.storeAccountMeta}>AKUN: {accountEmail}</Text>
-          </View>
         </View>
       </View>
 
@@ -567,12 +556,6 @@ export default function KelolaUMKMAdminScreen() {
           </View>
 
           <View style={styles.navRight}>
-            {!isCompact && (
-              <View style={styles.navAccountBadge}>
-                <Text style={styles.navAccountText}>{accountEmail}</Text>
-              </View>
-            )}
-
             <View style={styles.shadowBtnOuter}>
               <View style={styles.shadowBtnBackdrop} />
               <Pressable
@@ -674,6 +657,13 @@ export default function KelolaUMKMAdminScreen() {
               onDeleteMenu={handleDeleteMenu}
             />
           )}
+          ListFooterComponent={
+            <View style={styles.footerBox}>
+              <Text style={styles.footerSubtext}>
+                © 2026 PetaRasa UMKM • Kebijakan Privasi • Syarat Ketentuan
+              </Text>
+            </View>
+          }
         />
       )}
 
