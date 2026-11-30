@@ -5,23 +5,41 @@ import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 
 function RootLayoutNav() {
-  const { session, isLoading } = useAuth();
+  const { session, isLoading, isRoleLoading, isStoreOwner } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
+  const authChecking = isLoading || (Boolean(session) && isRoleLoading);
+
   useEffect(() => {
-    if (isLoading) return;
+    if (authChecking) return;
 
-    const inAuthGroup = (segments[0] as string) === "(auth)";
+    const rootSegment = segments[0] as string | undefined;
+    const subSegment = (segments as string[])[1];
+    const inAuthGroup = rootSegment === "(auth)";
+    const isKelolaRoute = rootSegment === "(admin)" && subSegment === "kelola";
+    const isEvaluasiRoute = rootSegment === "evaluasi";
 
-    if (!session && !inAuthGroup) {
-      router.replace("/(auth)/login" as any);
-    } else if (session && inAuthGroup) {
+    if (!session) {
+      if (!inAuthGroup) {
+        router.replace("/(auth)/login" as any);
+      }
+      return;
+    }
+
+    if (isStoreOwner) {
+      if (!isKelolaRoute) {
+        router.replace("/(admin)/kelola" as any);
+      }
+      return;
+    }
+
+    if (inAuthGroup || isKelolaRoute || isEvaluasiRoute) {
       router.replace("/");
     }
-  }, [session, isLoading, segments, router]);
+  }, [session, authChecking, isStoreOwner, segments, router]);
 
-  if (isLoading) {
+  if (authChecking) {
     return (
       <View
         style={{

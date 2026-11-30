@@ -15,8 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 
 import { KategoriKuliner, UMKMKulinerData } from "@/types/umkm";
-import { getDaftarUMKM, getUMKMMilikUser } from "@/services/umkmService";
-import { runInitialMigration } from "@/database/migration/seedData";
+import { getDaftarUMKM } from "@/services/umkmService";
 import { useAuth } from "@/context/AuthContext";
 import { styles } from "@/styles/umkmStyles";
 
@@ -199,7 +198,7 @@ function ListFooter() {
 
 export default function Index() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isStoreOwner } = useAuth();
   const { width } = useWindowDimensions();
 
   const isDesktopNav = width >= 768;
@@ -214,7 +213,6 @@ export default function Index() {
       : Math.floor((innerWidth - gridGap * (numColumns - 1)) / numColumns);
 
   const [allUMKM, setAllUMKM] = useState<UMKMKulinerData[]>([]);
-  const [isStoreOwner, setIsStoreOwner] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortMode, setSortMode] = useState<SortMode>("skor");
   const [showSortMenu, setShowSortMenu] = useState<boolean>(false);
@@ -232,15 +230,8 @@ export default function Index() {
       setErrorMessage(null);
 
       try {
-        if (user?.id) {
-          await runInitialMigration(user.id);
-        }
-        const [data, ownedStores] = await Promise.all([
-          getDaftarUMKM(),
-          user?.id ? getUMKMMilikUser(user.id) : Promise.resolve([]),
-        ]);
+        const data = await getDaftarUMKM();
         setAllUMKM(data);
-        setIsStoreOwner(ownedStores.length > 0);
         hasLoadedRef.current = true;
       } catch (err: any) {
         console.error("Gagal memuat data Supabase:", err);
@@ -250,7 +241,7 @@ export default function Index() {
         setIsRefreshing(false);
       }
     },
-    [user?.id]
+    []
   );
 
   useFocusEffect(
@@ -469,22 +460,6 @@ export default function Index() {
               <View style={styles.navActionShadow} />
               <Pressable
                 style={({ pressed }) => [
-                  styles.navPrimaryBtn,
-                  pressed && styles.btnPressed,
-                ]}
-                onPress={() => router.push("/(admin)/kelola")}
-              >
-                <Ionicons name="storefront-outline" size={14} color="#111111" />
-                <Text style={styles.navPrimaryBtnText}>
-                  {isStoreOwner ? "TOKO SAYA" : "DAFTAR TOKO"}
-                </Text>
-              </Pressable>
-            </View>
-
-            <View style={styles.navActionOuter}>
-              <View style={styles.navActionShadow} />
-              <Pressable
-                style={({ pressed }) => [
                   styles.navOutlineBtn,
                   pressed && styles.btnPressed,
                 ]}
@@ -603,16 +578,6 @@ export default function Index() {
           >
             <Ionicons name="grid-outline" size={18} color="#74787C" />
             <Text style={styles.bottomNavText}>SOP</Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.bottomNavItem}
-            onPress={() => router.push("/(admin)/kelola")}
-          >
-            <Ionicons name="storefront-outline" size={18} color="#74787C" />
-            <Text style={styles.bottomNavText}>
-              {isStoreOwner ? "Toko" : "Daftar"}
-            </Text>
           </Pressable>
 
           <Pressable

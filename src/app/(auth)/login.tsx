@@ -13,7 +13,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { signInStarterUmkmIfMatched } from "@/database/migration/seedData";
 import { styles } from "@/styles/loginStyles";
@@ -84,7 +83,6 @@ export default function LoginScreen() {
         }
 
         if (data.session) {
-          router.replace("/");
           return;
         }
 
@@ -104,14 +102,11 @@ export default function LoginScreen() {
         if (error) {
           const starterResult = await signInStarterUmkmIfMatched(cleanEmail, cleanPassword);
           if (starterResult === null) {
-            router.replace("/");
             return;
           }
           showNotice("error", "Akses Ditolak", starterResult || error.message);
           return;
         }
-
-        router.replace("/");
       }
     } catch (err: any) {
       console.error("Auth Exception:", err);
