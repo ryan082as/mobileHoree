@@ -31,6 +31,14 @@ import { usePaginatedMenus } from "@/hooks/use-paginated-menus";
 import { UMKMKulinerData } from "@/types/umkm";
 import { UlasanKuliner } from "@/types/ulasan";
 import { styles } from "@/styles/kelolaStyles";
+import {
+  triggerErrorHaptic,
+  triggerMediumHaptic,
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+  triggerTapHaptic,
+  triggerWarningHaptic,
+} from "@/utils/haptics";
 
 type MenuSortTab = "default" | "termurah" | "termahal";
 
@@ -99,7 +107,7 @@ function StoreManageCard({
               isCompact && styles.storeCardBodyCompact,
             ]}
           >
-            <Pressable style={styles.storeIdentityLeft} onPress={onPressEdit}>
+            <View style={styles.storeIdentityLeft}>
               <View style={styles.storeAvatarCircle}>
                 {item.fotoLocal || item.fotoUrl ? (
                   <Image
@@ -128,7 +136,7 @@ function StoreManageCard({
 
                 <Text style={styles.storeAddressText}>{item.lokasiKota}</Text>
               </View>
-            </Pressable>
+            </View>
 
             <View style={styles.storeActionsRow}>
               <View style={styles.shadowBtnOuter}>
@@ -179,7 +187,7 @@ function StoreManageCard({
             <View style={styles.storeLockLeft}>
               <Ionicons name="shield-checkmark-outline" size={14} color="#111111" />
               <Text style={styles.storeLockText}>
-                PROFIL & MENU TERBUKA • NILAI AUDIT DIKUNCI ADMIN
+                PROFIL, FOTO & MENU TERBUKA • NILAI AUDIT DIKUNCI ADMIN
               </Text>
             </View>
             <Text style={styles.storeAccountMeta}>AKUN: {accountEmail}</Text>
@@ -212,7 +220,10 @@ function StoreManageCard({
                   styles.segmentBtnDivider,
                   sortTab === "default" && styles.segmentBtnActive,
                 ]}
-                onPress={() => setSortTab("default")}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setSortTab("default");
+                }}
               >
                 <Text
                   style={[
@@ -230,7 +241,10 @@ function StoreManageCard({
                   styles.segmentBtnDivider,
                   sortTab === "termurah" && styles.segmentBtnActive,
                 ]}
-                onPress={() => setSortTab("termurah")}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setSortTab("termurah");
+                }}
               >
                 <Text
                   style={[
@@ -247,7 +261,10 @@ function StoreManageCard({
                   styles.segmentBtn,
                   sortTab === "termahal" && styles.segmentBtnActive,
                 ]}
-                onPress={() => setSortTab("termahal")}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setSortTab("termahal");
+                }}
               >
                 <Text
                   style={[
@@ -270,7 +287,10 @@ function StoreManageCard({
             totalCount={totalCount}
             totalPages={totalPages}
             loading={loading}
-            onPageChange={goToPage}
+            onPageChange={(nextPage) => {
+              triggerSelectionHaptic();
+              goToPage(nextPage);
+            }}
           />
 
           <View style={styles.tableColHeader}>
@@ -391,6 +411,7 @@ export default function KelolaUMKMAdminScreen() {
         setDataList(list);
       } catch (err: any) {
         console.error(err);
+        triggerErrorHaptic();
         setErrorMessage(err?.message || "Gagal memuat toko yang terhubung ke akun Anda.");
       } finally {
         setIsLoading(false);
@@ -408,10 +429,13 @@ export default function KelolaUMKMAdminScreen() {
 
   const performSignOut = async () => {
     setLoggingOut(true);
+    triggerMediumHaptic();
     try {
       await signOut();
+      triggerSuccessHaptic();
       router.replace("/(auth)/login" as any);
     } catch (err: any) {
+      triggerErrorHaptic();
       Alert.alert("Gagal Keluar", err?.message || "Terjadi kesalahan saat logout.");
     } finally {
       setLoggingOut(false);
@@ -419,6 +443,7 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const handleLogout = () => {
+    triggerWarningHaptic();
     if (Platform.OS === "web") {
       const confirmed =
         typeof window !== "undefined"
@@ -437,6 +462,7 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const openAddMenuModal = (item: UMKMKulinerData) => {
+    triggerTapHaptic();
     setMenuTargetStore(item);
     setMenuNama("");
     setMenuHarga("18000");
@@ -446,11 +472,13 @@ export default function KelolaUMKMAdminScreen() {
   const handleSaveNewMenu = async () => {
     if (!menuTargetStore || !user?.id) return;
     if (!menuNama.trim()) {
+      triggerErrorHaptic();
       Alert.alert("Perhatian", "Mohon isi nama menu terlebih dahulu.");
       return;
     }
 
     setSavingMenu(true);
+    triggerMediumHaptic();
     try {
       await addMenuToUMKM(menuTargetStore.id, user.id, {
         nama: menuNama.trim(),
@@ -458,9 +486,11 @@ export default function KelolaUMKMAdminScreen() {
         harga: parseInt(menuHarga.replace(/[^0-9]/g, ""), 10) || 15000,
         isFavorit: false,
       });
+      triggerSuccessHaptic();
       setMenuTargetStore(null);
       setMenuRefreshNonce((v) => v + 1);
     } catch (err: any) {
+      triggerErrorHaptic();
       Alert.alert("Gagal Tambah Menu", err?.message || "Tidak dapat menyimpan menu.");
     } finally {
       setSavingMenu(false);
@@ -468,11 +498,14 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const handleDeleteMenu = async (menuId: string, menuName: string) => {
+    triggerWarningHaptic();
     const confirmRun = async () => {
       try {
         await deleteMenuFromUMKM(menuId);
+        triggerSuccessHaptic();
         setMenuRefreshNonce((v) => v + 1);
       } catch (err: any) {
+        triggerErrorHaptic();
         Alert.alert("Gagal Menghapus Menu", err?.message || "Tidak memiliki izin menghapus menu.");
       }
     };
@@ -491,6 +524,7 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const openReviewModal = async (store: UMKMKulinerData) => {
+    triggerTapHaptic();
     setReviewTargetStore(store);
     setReplyingToId(null);
     setReplyText("");
@@ -499,6 +533,7 @@ export default function KelolaUMKMAdminScreen() {
       const reviews = await getUlasanByGeraiId(store.id);
       setUlasanList(reviews);
     } catch (err: any) {
+      triggerErrorHaptic();
       Alert.alert("Gagal Memuat Ulasan", err?.message || "Tidak dapat mengambil ulasan.");
       setUlasanList([]);
     } finally {
@@ -507,8 +542,12 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const handleSendReply = async (reviewId: string) => {
-    if (!reviewTargetStore || !user || !replyText.trim()) return;
+    if (!reviewTargetStore || !user || !replyText.trim()) {
+      triggerErrorHaptic();
+      return;
+    }
     setSubmittingReply(true);
+    triggerMediumHaptic();
     try {
       const updated = await replyToUlasan({
         reviewId,
@@ -516,10 +555,12 @@ export default function KelolaUMKMAdminScreen() {
         pengirimNama: reviewTargetStore.namaUsaha,
         teksPesan: replyText.trim(),
       });
+      triggerSuccessHaptic();
       setUlasanList((prev) => prev.map((r) => (r.id === reviewId ? updated : r)));
       setReplyingToId(null);
       setReplyText("");
     } catch (err: any) {
+      triggerErrorHaptic();
       Alert.alert("Gagal Membalas", err?.message || "Tidak dapat mengirim balasan.");
     } finally {
       setSubmittingReply(false);
@@ -527,13 +568,16 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const handleDeleteReview = async (reviewId: string, reviewerName: string) => {
+    triggerWarningHaptic();
     const runDelete = async () => {
       const prev = ulasanList;
       setUlasanList((curr) => curr.filter((r) => r.id !== reviewId));
       try {
         await deleteUlasan(reviewId);
+        triggerSuccessHaptic();
       } catch (err: any) {
         setUlasanList(prev);
+        triggerErrorHaptic();
         Alert.alert("Gagal Menghapus", err?.message || "Tidak dapat menghapus ulasan.");
       }
     };
@@ -549,6 +593,10 @@ export default function KelolaUMKMAdminScreen() {
       { text: "Batal", style: "cancel" },
       { text: "Hapus", style: "destructive", onPress: runDelete },
     ]);
+  };
+
+  const handleStoreUpdated = (updated: UMKMKulinerData) => {
+    setDataList((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
   };
 
   return (
@@ -627,7 +675,10 @@ export default function KelolaUMKMAdminScreen() {
                     { paddingHorizontal: 20 },
                     pressed && styles.btnPressed,
                   ]}
-                  onPress={() => loadData()}
+                  onPress={() => {
+                    triggerTapHaptic();
+                    loadData();
+                  }}
                 >
                   <Text style={styles.btnText}>COBA LAGI</Text>
                 </Pressable>
@@ -643,6 +694,7 @@ export default function KelolaUMKMAdminScreen() {
           showsVerticalScrollIndicator={false}
           refreshing={refreshing}
           onRefresh={() => {
+            triggerTapHaptic();
             loadData(true);
             setMenuRefreshNonce((v) => v + 1);
           }}
@@ -668,7 +720,10 @@ export default function KelolaUMKMAdminScreen() {
               accountEmail={accountEmail}
               isCompact={isCompact}
               menuRefreshNonce={menuRefreshNonce}
-              onPressEdit={() => setEditingStore(item)}
+              onPressEdit={() => {
+                triggerTapHaptic();
+                setEditingStore(item);
+              }}
               onPressUlasan={() => openReviewModal(item)}
               onPressAddMenu={() => openAddMenuModal(item)}
               onDeleteMenu={handleDeleteMenu}
@@ -682,7 +737,10 @@ export default function KelolaUMKMAdminScreen() {
         visible={Boolean(menuTargetStore)}
         transparent
         animationType="fade"
-        onRequestClose={() => setMenuTargetStore(null)}
+        onRequestClose={() => {
+          triggerTapHaptic();
+          setMenuTargetStore(null);
+        }}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalOuter}>
@@ -724,7 +782,10 @@ export default function KelolaUMKMAdminScreen() {
                   <View style={styles.shadowBtnBackdrop} />
                   <Pressable
                     style={({ pressed }) => [styles.outlineBtn, pressed && styles.btnPressed]}
-                    onPress={() => setMenuTargetStore(null)}
+                    onPress={() => {
+                      triggerTapHaptic();
+                      setMenuTargetStore(null);
+                    }}
                   >
                     <Text style={styles.btnText}>BATAL</Text>
                   </Pressable>
@@ -760,7 +821,10 @@ export default function KelolaUMKMAdminScreen() {
         visible={Boolean(reviewTargetStore)}
         transparent
         animationType="fade"
-        onRequestClose={() => setReviewTargetStore(null)}
+        onRequestClose={() => {
+          triggerTapHaptic();
+          setReviewTargetStore(null);
+        }}
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalOuter, { maxWidth: 560 }]}>
@@ -831,6 +895,7 @@ export default function KelolaUMKMAdminScreen() {
                               <Pressable
                                 style={styles.outlineBtn}
                                 onPress={() => {
+                                  triggerTapHaptic();
                                   setReplyingToId(null);
                                   setReplyText("");
                                 }}
@@ -858,6 +923,7 @@ export default function KelolaUMKMAdminScreen() {
                             <Pressable
                               style={styles.outlineBtn}
                               onPress={() => {
+                                triggerTapHaptic();
                                 setReplyingToId(rev.id);
                                 setReplyText("");
                               }}
@@ -882,7 +948,10 @@ export default function KelolaUMKMAdminScreen() {
                   <View style={styles.shadowBtnBackdrop} />
                   <Pressable
                     style={({ pressed }) => [styles.outlineBtn, pressed && styles.btnPressed]}
-                    onPress={() => setReviewTargetStore(null)}
+                    onPress={() => {
+                      triggerTapHaptic();
+                      setReviewTargetStore(null);
+                    }}
                   >
                     <Text style={styles.btnText}>TUTUP</Text>
                   </Pressable>
@@ -897,9 +966,7 @@ export default function KelolaUMKMAdminScreen() {
         store={editingStore}
         userId={user?.id || ""}
         onClose={() => setEditingStore(null)}
-        onUpdated={(updated) =>
-          setDataList((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
-        }
+        onUpdated={handleStoreUpdated}
       />
     </SafeAreaView>
   );

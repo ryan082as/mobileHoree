@@ -265,6 +265,38 @@ export async function updateUMKM(
   return mapUMKMRow(data);
 }
 
+/**
+ * Updates only the store photo URL/data URI for the authenticated store owner.
+ */
+export async function updateUMKMPhoto(
+  id: string,
+  userId: string,
+  fotoUrl: string
+): Promise<UMKMKulinerData> {
+  const cleanFoto = fotoUrl.trim();
+  if (!cleanFoto) {
+    throw new Error("Foto warung/restoran belum dipilih.");
+  }
+
+  const { data, error } = await supabase
+    .from("umkm_gerai")
+    .update({ foto_url: cleanFoto })
+    .eq("id", id)
+    .eq("user_id", userId)
+    .eq("is_seed", false)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw formatSupabaseError(
+      error,
+      "Gagal memperbarui foto toko. Pastikan Anda login dengan akun pemilik gerai ini."
+    );
+  }
+
+  return mapUMKMRow(data);
+}
+
 export interface CreateUlasanInput {
   geraiId: string;
   userId: string;

@@ -35,7 +35,19 @@
         }
       ],
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan petaRasa mengakses kamera untuk memotret foto warung/restoran Anda."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Izinkan petaRasa mengakses galeri untuk memilih foto warung/restoran Anda."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
