@@ -128,11 +128,12 @@ const INITIAL_GERAI = [
 ];
 
 const INITIAL_MENUS = [
+  // Kontainer Cafe UMM (9 menu)
   {
     id: "22222222-2222-4222-8222-222222222101",
     gerai_id: "11111111-1111-4111-8111-111111111101",
     nama: "Kopi Susu Kontainer",
-    deskripsi: "Espresso robusta & arabika blend dengan susu segar dan gula aren asli Malang.",
+    deskripsi: "Espresso blend, susu UHT, dan gula aren.",
     harga: 18000,
     is_favorit: true,
   },
@@ -140,7 +141,7 @@ const INITIAL_MENUS = [
     id: "22222222-2222-4222-8222-222222222102",
     gerai_id: "11111111-1111-4111-8111-111111111101",
     nama: "Matcha Latte Ice",
-    deskripsi: "Green tea matcha premium dengan susu creamy dan es batu segar.",
+    deskripsi: "Bubuk matcha Jepang diseduh susu dingin.",
     harga: 22000,
     is_favorit: true,
   },
@@ -148,15 +149,65 @@ const INITIAL_MENUS = [
     id: "22222222-2222-4222-8222-222222222103",
     gerai_id: "11111111-1111-4111-8111-111111111101",
     nama: "Croissant Toast Keju",
-    deskripsi: "Pastry renyah isi keju cheddar melted gurih teman minum kopi.",
+    deskripsi: "Croissant panggang isi keju cheddar leleh.",
     harga: 16000,
     is_favorit: false,
   },
   {
+    id: "22222222-2222-4222-8222-222222222104",
+    gerai_id: "11111111-1111-4111-8111-111111111101",
+    nama: "Americano Dingin",
+    deskripsi: "Double shot espresso dengan air dingin dan es batu.",
+    harga: 15000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222105",
+    gerai_id: "11111111-1111-4111-8111-111111111101",
+    nama: "Caramel Macchiato",
+    deskripsi: "Espresso, susu segar, sirup vanila, dan saus karamel.",
+    harga: 23000,
+    is_favorit: true,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222106",
+    gerai_id: "11111111-1111-4111-8111-111111111101",
+    nama: "Cokelat Klasik Ice",
+    deskripsi: "Minuman cokelat pekat dingin, bisa pilih kurang manis.",
+    harga: 19000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222107",
+    gerai_id: "11111111-1111-4111-8111-111111111101",
+    nama: "Lychee Tea",
+    deskripsi: "Es teh melati dengan sirup dan buah leci utuh.",
+    harga: 16000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222108",
+    gerai_id: "11111111-1111-4111-8111-111111111101",
+    nama: "Kentang Goreng Balado",
+    deskripsi: "Kentang goreng potongan tipis tabur bumbu balado.",
+    harga: 15000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222109",
+    gerai_id: "11111111-1111-4111-8111-111111111101",
+    nama: "Roti Bakar Cokelat Kacang",
+    deskripsi: "Roti tawar tebal bakar mentega isi meses dan kacang sangrai.",
+    harga: 17000,
+    is_favorit: false,
+  },
+
+  // ALMEERA WARTEG (9 menu)
+  {
     id: "22222222-2222-4222-8222-222222222201",
     gerai_id: "11111111-1111-4111-8111-111111111102",
     nama: "Paket Nasi Ayam Lengkuas",
-    deskripsi: "Nasi pulen hangat dengan ayam goreng bumbu lengkuas, sambal terasi, dan lalapan.",
+    deskripsi: "Nasi putih, ayam goreng bumbu lengkuas, sambal terasi, dan lalapan.",
     harga: 18000,
     is_favorit: true,
   },
@@ -164,23 +215,73 @@ const INITIAL_MENUS = [
     id: "22222222-2222-4222-8222-222222222202",
     gerai_id: "11111111-1111-4111-8111-111111111102",
     nama: "Cumi Basah Hitam Pedas",
-    deskripsi: "Tumis cumi tinta hitam segar dengan cabai rawit pedas mantap.",
+    deskripsi: "Tumis cumi tinta hitam dengan irisan cabai rawit dan daun jeruk.",
     harga: 20000,
     is_favorit: true,
   },
   {
     id: "22222222-2222-4222-8222-222222222203",
     gerai_id: "11111111-1111-4111-8111-111111111102",
-    nama: "Oreg Tempe & Telur Balado",
-    deskripsi: "Tempe orek manis renyah dipadu telur bulat saus balado khas warteg.",
+    nama: "Orek Tempe & Telur Balado",
+    deskripsi: "Tempe orek kecap ditemani telur bulat bumbu balado.",
     harga: 12000,
     is_favorit: false,
   },
   {
+    id: "22222222-2222-4222-8222-222222222204",
+    gerai_id: "11111111-1111-4111-8111-111111111102",
+    nama: "Nasi Tongkol Suwir Kemangi",
+    deskripsi: "Nasi putih dengan ikan tongkol suwir tumis pedas dan daun kemangi.",
+    harga: 15000,
+    is_favorit: true,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222205",
+    gerai_id: "11111111-1111-4111-8111-111111111102",
+    nama: "Nasi Telur Dadar Krispi",
+    deskripsi: "Telur dadar tipis garing dengan nasi hangat dan sambal bawang.",
+    harga: 11000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222206",
+    gerai_id: "11111111-1111-4111-8111-111111111102",
+    nama: "Sayur Sop Bakso",
+    deskripsi: "Kuah sop bening isi wortel, kentang, buncis, kol, dan irisan bakso.",
+    harga: 10000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222207",
+    gerai_id: "11111111-1111-4111-8111-111111111102",
+    nama: "Tumis Kangkung Terasi",
+    deskripsi: "Kangkung tumis bawang putih, cabai merah, dan terasi.",
+    harga: 8000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222208",
+    gerai_id: "11111111-1111-4111-8111-111111111102",
+    nama: "Perkedel Kentang (2 pcs)",
+    deskripsi: "Perkedel kentang goreng lembut dengan irisan daun seledri.",
+    harga: 6000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222209",
+    gerai_id: "11111111-1111-4111-8111-111111111102",
+    nama: "Es Teh Manis Jumbo",
+    deskripsi: "Teh seduh gelas besar dengan gula pasir asli.",
+    harga: 4000,
+    is_favorit: false,
+  },
+
+  // BAKSO MALANG CAK CULL (9 menu)
+  {
     id: "22222222-2222-4222-8222-222222222301",
     gerai_id: "11111111-1111-4111-8111-111111111103",
     nama: "Bakso Campur Spesial",
-    deskripsi: "Bakso halus, bakso urat, pangsit basah, tahu bakso dengan kuah kaldu sapi sumsum.",
+    deskripsi: "Bakso halus, bakso urat, siomay basah, tahu bakso, dan kuah kaldu sapi.",
     harga: 22000,
     is_favorit: true,
   },
@@ -188,16 +289,64 @@ const INITIAL_MENUS = [
     id: "22222222-2222-4222-8222-222222222302",
     gerai_id: "11111111-1111-4111-8111-111111111103",
     nama: "Bakso Tetelan Mercon",
-    deskripsi: "Bakso urat daging sapi melimpah dengan potongan tetelan empuk dan kuah pedas gurih.",
+    deskripsi: "Bakso urat dengan tambahan tetelan daging sapi dan sambal rawit.",
     harga: 28000,
     is_favorit: true,
   },
   {
     id: "22222222-2222-4222-8222-222222222303",
     gerai_id: "11111111-1111-4111-8111-111111111103",
-    nama: "Pangsit Goreng Crispy (3 pcs)",
-    deskripsi: "Pangsit renyah gurih khas Malang pendamping makan bakso yang renyah.",
+    nama: "Pangsit Goreng (3 pcs)",
+    deskripsi: "Kulit pangsit goreng isi adonan ayam giling.",
     harga: 10000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222304",
+    gerai_id: "11111111-1111-4111-8111-111111111103",
+    nama: "Bakso Halus Polos",
+    deskripsi: "5 butir bakso sapi halus dengan mi kuning, bihun, dan bawang goreng.",
+    harga: 16000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222305",
+    gerai_id: "11111111-1111-4111-8111-111111111103",
+    nama: "Bakso Urat Jumbo",
+    deskripsi: "1 bakso urat ukuran besar plus 2 bakso halus dan tahu putih.",
+    harga: 24000,
+    is_favorit: true,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222306",
+    gerai_id: "11111111-1111-4111-8111-111111111103",
+    nama: "Bakso Keju Lumer",
+    deskripsi: "Bakso sapi isi potongan keju cheddar di bagian dalam.",
+    harga: 23000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222307",
+    gerai_id: "11111111-1111-4111-8111-111111111103",
+    nama: "Siomay Kukus (3 pcs)",
+    deskripsi: "Siomay basah kukus isi daging ayam dan udang.",
+    harga: 9000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222308",
+    gerai_id: "11111111-1111-4111-8111-111111111103",
+    nama: "Lontong Potong",
+    deskripsi: "Lontong daun pisang potong sebagai pendamping kuah bakso.",
+    harga: 4000,
+    is_favorit: false,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222309",
+    gerai_id: "11111111-1111-4111-8111-111111111103",
+    nama: "Es Jeruk Peras",
+    deskripsi: "Perasan jeruk manis segar dengan sedikit gula dan es batu.",
+    harga: 7000,
     is_favorit: false,
   },
 ];
@@ -347,16 +496,20 @@ export async function runInitialMigration(userId: string): Promise<void> {
   if (migrationInFlight) return migrationInFlight;
 
   migrationInFlight = (async () => {
-    const { count, error: countError } = await supabase
-      .from("umkm_gerai")
-      .select("id", { count: "exact", head: true })
-      .eq("is_public", true);
+    const [{ count: geraiCount, error: countError }, { count: menuCount }] = await Promise.all([
+      supabase
+        .from("umkm_gerai")
+        .select("id", { count: "exact", head: true })
+        .eq("is_public", true),
+      supabase.from("menu_populer").select("id", { count: "exact", head: true }),
+    ]);
 
     if (countError) {
       throw formatSupabaseError(countError, "Gagal memeriksa tabel awal di Supabase.");
     }
 
-    if ((count ?? 0) > 0) {
+    const geraiAlreadySeeded = (geraiCount ?? 0) >= INITIAL_GERAI.length;
+    if (geraiAlreadySeeded && (menuCount ?? 0) > 9) {
       hasSeeded = true;
       return;
     }
@@ -374,13 +527,15 @@ export async function runInitialMigration(userId: string): Promise<void> {
         activeUser ? { id: activeUser.id, email: activeUser.email } : null
       );
 
-      const { error: geraiErr } = await ownerClient
-        .from("umkm_gerai")
-        .upsert([{ ...gerai, is_seed: false, user_id: ownerId }], {
-          onConflict: "id",
-          ignoreDuplicates: true,
-        });
-      if (geraiErr) throw formatSupabaseError(geraiErr, `Gagal mengisi gerai ${gerai.nama_usaha}.`);
+      if (!geraiAlreadySeeded) {
+        const { error: geraiErr } = await ownerClient
+          .from("umkm_gerai")
+          .upsert([{ ...gerai, is_seed: false, user_id: ownerId }], {
+            onConflict: "id",
+            ignoreDuplicates: true,
+          });
+        if (geraiErr) throw formatSupabaseError(geraiErr, `Gagal mengisi gerai ${gerai.nama_usaha}.`);
+      }
 
       const storeMenus = INITIAL_MENUS.filter((m) => m.gerai_id === gerai.id).map((m) => ({
         ...m,
@@ -393,16 +548,18 @@ export async function runInitialMigration(userId: string): Promise<void> {
         if (menuErr) throw formatSupabaseError(menuErr, `Gagal mengisi menu ${gerai.nama_usaha}.`);
       }
 
-      const storeReviews = INITIAL_REVIEWS.filter((r) => r.gerai_id === gerai.id).map((r) => ({
-        ...r,
-        user_id: ownerId,
-      }));
-      if (storeReviews.length > 0) {
-        const { error: reviewErr } = await ownerClient
-          .from("ulasan_kuliner")
-          .upsert(storeReviews, { onConflict: "id", ignoreDuplicates: true });
-        if (reviewErr) {
-          throw formatSupabaseError(reviewErr, `Gagal mengisi ulasan ${gerai.nama_usaha}.`);
+      if (!geraiAlreadySeeded) {
+        const storeReviews = INITIAL_REVIEWS.filter((r) => r.gerai_id === gerai.id).map((r) => ({
+          ...r,
+          user_id: ownerId,
+        }));
+        if (storeReviews.length > 0) {
+          const { error: reviewErr } = await ownerClient
+            .from("ulasan_kuliner")
+            .upsert(storeReviews, { onConflict: "id", ignoreDuplicates: true });
+          if (reviewErr) {
+            throw formatSupabaseError(reviewErr, `Gagal mengisi ulasan ${gerai.nama_usaha}.`);
+          }
         }
       }
     }

@@ -15,8 +15,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 
 import { KategoriKuliner, UMKMKulinerData } from "@/types/umkm";
-import { getDaftarUMKM } from "@/services/umkmService";
+import { getDaftarUMKM, getFollowedGeraiIds } from "@/services/umkmService";
 import { useAuth } from "@/context/AuthContext";
+import { PushNotificationModal } from "@/components/PushNotificationModal";
 import { styles } from "@/styles/umkmStyles";
 
 type SortMode = "skor" | "az" | "za";
@@ -213,6 +214,8 @@ export default function Index() {
       : Math.floor((innerWidth - gridGap * (numColumns - 1)) / numColumns);
 
   const [allUMKM, setAllUMKM] = useState<UMKMKulinerData[]>([]);
+  const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
+  const [notifModalOpen, setNotifModalOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortMode, setSortMode] = useState<SortMode>("skor");
   const [showSortMenu, setShowSortMenu] = useState<boolean>(false);
@@ -230,8 +233,12 @@ export default function Index() {
       setErrorMessage(null);
 
       try {
-        const data = await getDaftarUMKM();
+        const [data, followed] = await Promise.all([
+          getDaftarUMKM(),
+          user?.id ? getFollowedGeraiIds(user.id) : Promise.resolve([]),
+        ]);
         setAllUMKM(data);
+        setFollowedIds(new Set(followed));
         hasLoadedRef.current = true;
       } catch (err: any) {
         console.error("Gagal memuat data Supabase:", err);
@@ -241,7 +248,7 @@ export default function Index() {
         setIsRefreshing(false);
       }
     },
-    []
+    [user?.id]
   );
 
   useFocusEffect(
@@ -324,6 +331,25 @@ export default function Index() {
               style={styles.cardImage}
               resizeMode="cover"
             />
+            <View
+              style={[
+                styles.cardOpenCorner,
+                item.isBuka ? styles.cardOpenCornerOpen : styles.cardOpenCornerClosed,
+              ]}
+            >
+              <Ionicons
+                name={item.isBuka ? "checkmark-circle" : "close-circle"}
+                size={11}
+                color={item.isBuka ? "#166534" : "#991B1B"}
+              />
+              <Text
+                style={
+                  item.isBuka ? styles.cardOpenCornerTextOpen : styles.cardOpenCornerTextClosed
+                }
+              >
+                {item.isBuka ? "BUKA" : "TUTUP"}
+              </Text>
+            </View>
             <View style={styles.cardScoreCorner}>
               <Text style={styles.cardScoreCornerText}>★ {item.skorTotal}</Text>
             </View>
@@ -392,6 +418,12 @@ export default function Index() {
                     <Text style={styles.metaTagHalalText}>HALAL</Text>
                   </View>
                 )}
+                {followedIds.has(item.id) && (
+                  <View style={styles.metaTagFollowed}>
+                    <Ionicons name="notifications" size={10} color="#111111" />
+                    <Text style={styles.metaTagFollowedText}>DIIKUTI</Text>
+                  </View>
+                )}
               </View>
             </View>
 
@@ -439,22 +471,29 @@ export default function Index() {
 
           <View style={styles.navbarRight}>
             {isDesktopNav && (
-              <>
-                <Pressable
-                  style={styles.navLinkBtn}
-                  onPress={() => router.push("/docs/halal")}
-                >
-                  <Text style={styles.navLinkText}>KATALOG SOP</Text>
-                </Pressable>
-
-                <Pressable
-                  style={styles.navLinkBtn}
-                  onPress={() => router.push("/about")}
-                >
-                  <Text style={styles.navLinkText}>TENTANG</Text>
-                </Pressable>
-              </>
+              <Pressable
+                style={styles.navLinkBtn}
+                onPress={() => router.push("/about")}
+              >
+                <Text style={styles.navLinkText}>TENTANG</Text>
+              </Pressable>
             )}
+
+            <View style={styles.navActionOuter}>
+              <View style={styles.navActionShadow} />
+              <Pressable
+                style={({ pressed }) => [
+                  styles.navOutlineBtn,
+                  pressed && styles.btnPressed,
+                ]}
+                onPress={() => {
+                  setNotifModalOpen(true);
+                }}
+              >
+                <Ionicons name="notifications-outline" size={14} color="#111111" />
+                {isDesktopNav && <Text style={styles.navOutlineBtnText}>NOTIF</Text>}
+              </Pressable>
+            </View>
 
             <View style={styles.navActionOuter}>
               <View style={styles.navActionShadow} />
@@ -574,10 +613,10 @@ export default function Index() {
 
           <Pressable
             style={styles.bottomNavItem}
-            onPress={() => router.push("/docs/halal")}
+            onPress={() => router.push("/about")}
           >
-            <Ionicons name="grid-outline" size={18} color="#74787C" />
-            <Text style={styles.bottomNavText}>SOP</Text>
+            <Ionicons name="people-outline" size={18} color="#74787C" />
+            <Text style={styles.bottomNavText}>Tentang</Text>
           </Pressable>
 
           <Pressable
@@ -589,6 +628,10 @@ export default function Index() {
           </Pressable>
         </View>
       )}
+      <PushNotificationModal
+        visible={notifModalOpen}
+        onClose={() => setNotifModalOpen(false)}
+      />
     </SafeAreaView>
   );
 }

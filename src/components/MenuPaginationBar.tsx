@@ -72,7 +72,7 @@ export function MenuPaginationBar({
               color: "#111111",
               paddingVertical: 0,
             }}
-            placeholder="Cari nama menu (mis. #09999)..."
+            placeholder="Cari nama menu (mis. Kopi, Ayam, Bakso)..."
             placeholderTextColor="#74787C"
             value={searchQuery}
             onChangeText={onChangeSearch}
@@ -168,7 +168,7 @@ export function MenuPaginationBar({
                   fontWeight: "900",
                 }}
               >
-                {page + 1} / {Math.max(1, totalPages)}
+                {(page + 1).toLocaleString("id-ID")} / {Math.max(1, totalPages).toLocaleString("id-ID")}
               </Text>
             </View>
 
@@ -306,7 +306,7 @@ export function MenuPaginationBar({
           </Pressable>
 
           <Text style={{ fontSize: 11, color: "#1B331B", fontWeight: "700", paddingHorizontal: 4 }}>
-            {page + 1}/{totalPages}
+            {(page + 1).toLocaleString("id-ID")}/{Math.max(1, totalPages).toLocaleString("id-ID")}
           </Text>
 
           <Pressable

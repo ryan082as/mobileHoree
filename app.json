@@ -21,7 +21,7 @@
       "package": "com.ryan082s.apakahinimy"
     },
     "web": {
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -47,7 +47,8 @@
         {
           "photosPermission": "Izinkan petaRasa mengakses galeri untuk memilih foto warung/restoran Anda."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,

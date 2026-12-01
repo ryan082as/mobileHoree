@@ -23,6 +23,7 @@ export interface MenuPopulerItem {
   harga: number;
   isFavorit?: boolean;
   fotoUrl?: string;
+  isVirtual?: boolean;
 }
 
 export interface UMKMKulinerData {
@@ -53,6 +54,10 @@ export interface UMKMKulinerData {
   statusKelayakan: StatusKelayakan;
   skorAspek: SkorAspekKuliner;
   rekomendasiAsesor: string;
+
+  isBuka: boolean;
+  jamBuka: string;
+  jamTutup: string;
 }
 
 export interface RingkasanStatistikKuliner {

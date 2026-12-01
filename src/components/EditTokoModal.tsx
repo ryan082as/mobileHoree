@@ -15,13 +15,6 @@ import { CameraCaptureModal } from "@/components/CameraCaptureModal";
 import { updateUMKM } from "@/services/umkmService";
 import { KategoriKuliner, UMKMKulinerData } from "@/types/umkm";
 import {
-  triggerErrorHaptic,
-  triggerMediumHaptic,
-  triggerSelectionHaptic,
-  triggerSuccessHaptic,
-  triggerTapHaptic,
-} from "@/utils/haptics";
-import {
   PickedStorePhoto,
   StorePhotoSource,
   formatPhotoSizeKB,
@@ -61,6 +54,8 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
   const [kategori, setKategori] = useState<Exclude<KategoriKuliner, "Semua">>("Makanan Berat");
   const [lokasiKota, setLokasiKota] = useState("");
   const [tahunBerdiri, setTahunBerdiri] = useState("2020");
+  const [jamBuka, setJamBuka] = useState("08:00");
+  const [jamTutup, setJamTutup] = useState("21:00");
   const [pickedPhoto, setPickedPhoto] = useState<PickedStorePhoto | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [pickingSource, setPickingSource] = useState<StorePhotoSource | null>(null);
@@ -74,6 +69,8 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
     setKategori(store.kategori);
     setLokasiKota(store.lokasiKota);
     setTahunBerdiri(String(store.tahunBerdiri || 2020));
+    setJamBuka(store.jamBuka || "08:00");
+    setJamTutup(store.jamTutup || "21:00");
     setPickedPhoto(null);
     setCameraOpen(false);
     setPickingSource(null);
@@ -81,22 +78,18 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
   }, [store]);
 
   const handleClose = () => {
-    triggerTapHaptic();
     onClose();
   };
 
   const handlePickGallery = async () => {
-    triggerTapHaptic();
     setErrorText(null);
     setPickingSource("galeri");
     try {
       const photo = await pickStorePhotoFromGallery();
       if (photo) {
-        triggerMediumHaptic();
         setPickedPhoto(photo);
       }
     } catch (err: any) {
-      triggerErrorHaptic();
       setErrorText(err?.message || "Gagal mengambil foto dari galeri.");
     } finally {
       setPickingSource(null);
@@ -104,17 +97,14 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
   };
 
   const handlePickFileManager = async () => {
-    triggerTapHaptic();
     setErrorText(null);
     setPickingSource("file_manager");
     try {
       const photo = await pickStorePhotoFromFileManager();
       if (photo) {
-        triggerMediumHaptic();
         setPickedPhoto(photo);
       }
     } catch (err: any) {
-      triggerErrorHaptic();
       setErrorText(err?.message || "Gagal memilih foto dari file manager.");
     } finally {
       setPickingSource(null);
@@ -124,14 +114,12 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
   const handleSave = async () => {
     if (!store || !userId) return;
     if (!namaUsaha.trim() || !namaPemilik.trim() || !lokasiKota.trim()) {
-      triggerErrorHaptic();
       setErrorText("Nama usaha, nama pemilik, dan lokasi wajib diisi.");
       return;
     }
 
     setErrorText(null);
     setSaving(true);
-    triggerMediumHaptic();
 
     try {
       const parsedYear = parseInt(tahunBerdiri.replace(/[^0-9]/g, ""), 10) || store.tahunBerdiri;
@@ -142,12 +130,12 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
         lokasiKota,
         tahunBerdiri: parsedYear,
         fotoUrl: pickedPhoto ? pickedPhoto.dataUri : undefined,
+        jamBuka: jamBuka.trim() || "08:00",
+        jamTutup: jamTutup.trim() || "21:00",
       });
-      triggerSuccessHaptic();
       onUpdated(updated);
       onClose();
     } catch (err: any) {
-      triggerErrorHaptic();
       setErrorText(err?.message || "Gagal menyimpan perubahan profil toko.");
     } finally {
       setSaving(false);
@@ -313,7 +301,6 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
                     </Text>
                     <Pressable
                       onPress={() => {
-                        triggerTapHaptic();
                         setPickedPhoto(null);
                       }}
                     >
@@ -334,7 +321,6 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
                 <View style={{ flexDirection: "row", gap: 6, marginBottom: 12 }}>
                   <Pressable
                     onPress={() => {
-                      triggerTapHaptic();
                       setErrorText(null);
                       setCameraOpen(true);
                     }}
@@ -503,7 +489,6 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
                         <Pressable
                           key={cat}
                           onPress={() => {
-                            triggerSelectionHaptic();
                             setKategori(cat);
                           }}
                           style={{
@@ -573,13 +558,71 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
                     borderColor: "#111111",
                     backgroundColor: "#FFFFFF",
                     padding: 10,
-                    marginBottom: 14,
+                    marginBottom: 10,
                     color: "#111111",
                   }}
                   keyboardType="numeric"
                   value={tahunBerdiri}
                   onChangeText={setTahunBerdiri}
                 />
+
+                <View style={{ flexDirection: "row", gap: 10, marginBottom: 14 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        fontWeight: "800",
+                        color: "#111111",
+                        letterSpacing: 0.7,
+                        textTransform: "uppercase",
+                        marginBottom: 4,
+                      }}
+                    >
+                      Jam Buka (HH:MM)
+                    </Text>
+                    <TextInput
+                      style={{
+                        borderWidth: 2,
+                        borderColor: "#111111",
+                        backgroundColor: "#FFFFFF",
+                        padding: 10,
+                        color: "#111111",
+                      }}
+                      placeholder="08:00"
+                      placeholderTextColor="#74787C"
+                      value={jamBuka}
+                      onChangeText={setJamBuka}
+                    />
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        fontWeight: "800",
+                        color: "#111111",
+                        letterSpacing: 0.7,
+                        textTransform: "uppercase",
+                        marginBottom: 4,
+                      }}
+                    >
+                      Jam Tutup (HH:MM)
+                    </Text>
+                    <TextInput
+                      style={{
+                        borderWidth: 2,
+                        borderColor: "#111111",
+                        backgroundColor: "#FFFFFF",
+                        padding: 10,
+                        color: "#111111",
+                      }}
+                      placeholder="21:00"
+                      placeholderTextColor="#74787C"
+                      value={jamTutup}
+                      onChangeText={setJamTutup}
+                    />
+                  </View>
+                </View>
 
                 <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 10 }}>
                   <Pressable
@@ -641,7 +684,6 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
         visible={cameraOpen}
         onClose={() => setCameraOpen(false)}
         onCaptured={(photo) => {
-          triggerSuccessHaptic();
           setPickedPhoto(photo);
           setErrorText(null);
         }}

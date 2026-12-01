@@ -1,16 +1,94 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
-import { ActivityIndicator, Image, Text, View } from "react-native";
+import * as Notifications from "expo-notifications";
+import { ActivityIndicator, Image, Platform, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import {
+  extractNotificationRoute,
+  registerForPushNotificationsAsync,
+  setupAndroidNotificationChannels,
+} from "@/services/notificationService";
 
 function RootLayoutNav() {
-  const { session, isLoading, isRoleLoading, isStoreOwner } = useAuth();
+  const { session, user, isLoading, isRoleLoading, isStoreOwner } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
+  const [pendingNotificationRoute, setPendingNotificationRoute] = useState<string | null>(null);
+  const lastHandledNotifIdRef = useRef<string | null>(null);
+  const registeredUserKeyRef = useRef<string | null>(null);
+
   const authChecking = isLoading || (Boolean(session) && isRoleLoading);
 
+  // 1. Auto-setup Android Notification Channels & register Push Token once per logged-in user
+  useEffect(() => {
+    if (authChecking || Platform.OS === "web") return;
+    if (!session || !user?.id) {
+      registeredUserKeyRef.current = null;
+      return;
+    }
+
+    const roleKey = `${user.id}:${isStoreOwner ? "pemilik_umkm" : "pengguna"}`;
+    if (registeredUserKeyRef.current === roleKey) return;
+    registeredUserKeyRef.current = roleKey;
+
+    setupAndroidNotificationChannels().catch(() => {});
+    registerForPushNotificationsAsync({
+      userId: user.id,
+      role: isStoreOwner ? "pemilik_umkm" : "pengguna",
+    }).catch(() => {});
+  }, [authChecking, session, user?.id, isStoreOwner]);
+
+  // 2. Notification Lifecycle Listeners: Foreground, Background, and Cold-Start
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+
+    const handleNotificationResponse = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
+      const notifId = response.notification.request.identifier;
+      if (notifId && lastHandledNotifIdRef.current === notifId) return;
+      lastHandledNotifIdRef.current = notifId;
+
+      const data = response.notification.request.content.data as
+        | Record<string, unknown>
+        | undefined;
+      const targetRoute = extractNotificationRoute(data);
+      setPendingNotificationRoute(targetRoute);
+    };
+
+    // Foreground listener (notifikasi diterima saat aplikasi terbuka)
+    const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
+      if (__DEV__) {
+        console.log(
+          "[petaRasa Notif Foreground]",
+          notification.request.content.title,
+          notification.request.content.data
+        );
+      }
+    });
+
+    // Background / Tap listener (notifikasi diketuk dari tray)
+    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
+      handleNotificationResponse(response);
+    });
+
+    // Cold-Start check (aplikasi dibuka dari keadaan tertutup lewat ketukan notifikasi)
+    Notifications.getLastNotificationResponseAsync()
+      .then((lastResponse) => {
+        if (lastResponse) {
+          handleNotificationResponse(lastResponse);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      receivedSub.remove();
+      responseSub.remove();
+    };
+  }, []);
+
+  // 3. Route Protection Guard (Auth + Role Isolation)
   useEffect(() => {
     if (authChecking) return;
 
@@ -18,7 +96,6 @@ function RootLayoutNav() {
     const subSegment = (segments as string[])[1];
     const inAuthGroup = rootSegment === "(auth)";
     const isKelolaRoute = rootSegment === "(admin)" && subSegment === "kelola";
-    const isEvaluasiRoute = rootSegment === "evaluasi";
 
     if (!session) {
       if (!inAuthGroup) {
@@ -34,10 +111,28 @@ function RootLayoutNav() {
       return;
     }
 
-    if (inAuthGroup || isKelolaRoute || isEvaluasiRoute) {
+    if (inAuthGroup || isKelolaRoute) {
       router.replace("/");
     }
   }, [session, authChecking, isStoreOwner, segments, router]);
+
+  // 4. Consume pending Deep Link from notification once auth & role are verified
+  useEffect(() => {
+    if (authChecking || !session || !pendingNotificationRoute) return;
+
+    const target = pendingNotificationRoute;
+    setPendingNotificationRoute(null);
+
+    if (isStoreOwner) {
+      router.replace("/(admin)/kelola" as any);
+      return;
+    }
+
+    const isForbiddenForUser =
+      target.startsWith("/(admin)/kelola") || target.startsWith("/evaluasi");
+    const safeTarget = isForbiddenForUser ? "/" : target;
+    router.push(safeTarget as any);
+  }, [authChecking, session, isStoreOwner, pendingNotificationRoute, router]);
 
   if (authChecking) {
     return (
@@ -125,23 +220,6 @@ function RootLayoutNav() {
           options={{
             headerShown: false,
             title: "Profil Pengguna",
-          }}
-        />
-
-        <Stack.Screen
-          name="evaluasi/index"
-          options={{
-            headerShown: false,
-            title: "Tambah & Audit Gerai",
-          }}
-        />
-
-        <Stack.Screen
-          name="docs/[...slug]"
-          options={{
-            headerShown: false,
-            title: "Panduan Regulasi & SOP",
-            headerBackTitle: "Beranda",
           }}
         />
 
