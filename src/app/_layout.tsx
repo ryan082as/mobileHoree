@@ -96,6 +96,7 @@ function RootLayoutNav() {
     const subSegment = (segments as string[])[1];
     const inAuthGroup = rootSegment === "(auth)";
     const isKelolaRoute = rootSegment === "(admin)" && subSegment === "kelola";
+    const isEvaluasiRoute = rootSegment === "evaluasi";
 
     if (!session) {
       if (!inAuthGroup) {
@@ -111,7 +112,7 @@ function RootLayoutNav() {
       return;
     }
 
-    if (inAuthGroup || isKelolaRoute) {
+    if (inAuthGroup || isKelolaRoute || isEvaluasiRoute) {
       router.replace("/");
     }
   }, [session, authChecking, isStoreOwner, segments, router]);
@@ -229,6 +230,22 @@ function RootLayoutNav() {
             headerShown: false,
             title: "Profil Tim Pengembang",
             headerBackTitle: "Beranda",
+          }}
+        />
+
+        <Stack.Screen
+          name="evaluasi/index"
+          options={{
+            headerShown: false,
+            title: "Evaluasi Mandiri UMKM",
+          }}
+        />
+
+        <Stack.Screen
+          name="docs/[...slug]"
+          options={{
+            headerShown: false,
+            title: "SOP & Regulasi Kuliner",
           }}
         />
       </Stack>

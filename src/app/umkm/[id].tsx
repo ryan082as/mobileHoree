@@ -291,10 +291,6 @@ export default function DetailAuditScreen() {
                   {!isCompact && <Text style={styles.btnText}>NOTIF</Text>}
                 </Pressable>
               </View>
-
-              <View style={styles.navScoreBadge}>
-                <Text style={styles.navScoreText}>★ {gerai.skorTotal} / 100</Text>
-              </View>
             </View>
           )}
         </View>
@@ -360,55 +356,63 @@ export default function DetailAuditScreen() {
           <View style={styles.cardOuter}>
             <View style={styles.cardShadowBackdrop} />
             <View style={styles.card}>
-              {/* Store Banner Photo */}
-              <View style={styles.bannerBox}>
-                <Image
-                  source={gerai.fotoLocal ? gerai.fotoLocal : { uri: gerai.fotoUrl }}
-                  style={styles.bannerImage}
-                  resizeMode="cover"
-                />
-                <View style={styles.bannerStatusOverlay}>
-                  <Text style={styles.bannerStatusText}>{gerai.statusKelayakan}</Text>
-                </View>
-              </View>
-
-              {/* Identity Row */}
-              <View style={[styles.profileBody, isCompact && styles.profileBodyCompact]}>
-                <View style={styles.avatarCircle}>
-                  <Ionicons name="storefront" size={28} color="#111111" />
+              <View style={!isCompact ? styles.heroRowDesktop : undefined}>
+                {/* Store Banner Photo */}
+                <View style={[styles.bannerBox, !isCompact && styles.bannerBoxDesktop]}>
+                  <Image
+                    source={gerai.fotoLocal ? gerai.fotoLocal : { uri: gerai.fotoUrl }}
+                    style={styles.bannerImage}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.bannerStatusOverlay}>
+                    <Text style={styles.bannerStatusText}>{gerai.statusKelayakan}</Text>
+                  </View>
                 </View>
 
-                <View style={styles.profileInfoCol}>
-                  <View style={styles.titleRow}>
-                    <Text style={styles.storeTitle}>{gerai.namaUsaha}</Text>
-                    <View style={styles.categoryBadge}>
-                      <Text style={styles.categoryBadgeText}>{gerai.kategori}</Text>
-                    </View>
+                {/* Identity Row */}
+                <View
+                  style={[
+                    styles.profileBody,
+                    !isCompact && styles.profileBodyDesktop,
+                    isCompact && styles.profileBodyCompact,
+                  ]}
+                >
+                  <View style={styles.avatarCircle}>
+                    <Ionicons name="storefront" size={28} color="#111111" />
                   </View>
 
-                  <Text style={styles.metaLine}>
-                    PEMILIK: {gerai.namaPemilik} • BERDIRI {gerai.tahunBerdiri}
-                    {gerai.sertifikatHalal ? " • HALAL" : ""}
-                  </Text>
-
-                  <Text style={styles.addressText}>{gerai.lokasiKota}</Text>
-
-                  <View style={styles.openStatusRow}>
-                    <View style={gerai.isBuka ? styles.openBadge : styles.closedBadge}>
-                      <Ionicons
-                        name={gerai.isBuka ? "checkmark-circle" : "close-circle"}
-                        size={12}
-                        color={gerai.isBuka ? "#166534" : "#991B1B"}
-                      />
-                      <Text style={gerai.isBuka ? styles.openBadgeText : styles.closedBadgeText}>
-                        {gerai.isBuka ? "SEDANG BUKA" : "SEDANG TUTUP"} • {gerai.jamBuka} -{" "}
-                        {gerai.jamTutup}
-                      </Text>
+                  <View style={styles.profileInfoCol}>
+                    <View style={styles.titleRow}>
+                      <Text style={styles.storeTitle}>{gerai.namaUsaha}</Text>
+                      <View style={styles.categoryBadge}>
+                        <Text style={styles.categoryBadgeText}>{gerai.kategori}</Text>
+                      </View>
                     </View>
 
-                    <View style={styles.followerCountBadge}>
-                      <Ionicons name="people-outline" size={12} color="#111111" />
-                      <Text style={styles.followerCountText}>{followerCount} PENGIKUT</Text>
+                    <Text style={styles.metaLine}>
+                      PEMILIK: {gerai.namaPemilik} • BERDIRI {gerai.tahunBerdiri}
+                      {gerai.sertifikatHalal ? " • HALAL" : ""}
+                    </Text>
+
+                    <Text style={styles.addressText}>{gerai.lokasiKota}</Text>
+
+                    <View style={styles.openStatusRow}>
+                      <View style={gerai.isBuka ? styles.openBadge : styles.closedBadge}>
+                        <Ionicons
+                          name={gerai.isBuka ? "checkmark-circle" : "close-circle"}
+                          size={12}
+                          color={gerai.isBuka ? "#166534" : "#991B1B"}
+                        />
+                        <Text style={gerai.isBuka ? styles.openBadgeText : styles.closedBadgeText}>
+                          {gerai.isBuka ? "SEDANG BUKA" : "SEDANG TUTUP"} • {gerai.jamBuka} -{" "}
+                          {gerai.jamTutup}
+                        </Text>
+                      </View>
+
+                      <View style={styles.followerCountBadge}>
+                        <Ionicons name="people-outline" size={12} color="#111111" />
+                        <Text style={styles.followerCountText}>{followerCount} PENGIKUT</Text>
+                      </View>
                     </View>
                   </View>
                 </View>
@@ -478,24 +482,6 @@ export default function DetailAuditScreen() {
                     </View>
                   )}
                 </View>
-
-              {/* 3-Column Metrics Strip */}
-              <View style={styles.statsStrip}>
-                <View style={[styles.statCell, styles.statCellBorder]}>
-                  <Text style={styles.statValue}>{gerai.skorTotal}/100</Text>
-                  <Text style={styles.statLabel}>SKOR AUDIT</Text>
-                </View>
-                <View style={[styles.statCell, styles.statCellBorder]}>
-                  <Text style={styles.statValue}>★ {rataRataRating}</Text>
-                  <Text style={styles.statLabel}>{ulasanList.length} ULASAN</Text>
-                </View>
-                <View style={styles.statCell}>
-                  <Text style={styles.statValue}>
-                    {totalMenuCount.toLocaleString("id-ID")}
-                  </Text>
-                  <Text style={styles.statLabel}>MENU TERDAFTAR</Text>
-                </View>
-              </View>
             </View>
           </View>
 

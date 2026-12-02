@@ -112,8 +112,19 @@ function StoreManageCard({
               isCompact && styles.storeCardBodyCompact,
             ]}
           >
-            <View style={styles.storeIdentityLeft}>
-              <View style={styles.storeAvatarCircle}>
+            <Pressable
+              style={[
+                styles.storeIdentityLeft,
+                isCompact && styles.storeIdentityLeftCompact,
+              ]}
+              onPress={onPressEdit}
+            >
+              <View
+                style={[
+                  styles.storeAvatarCircle,
+                  isCompact && styles.storeAvatarCircleCompact,
+                ]}
+              >
                 {item.fotoLocal || item.fotoUrl ? (
                   <Image
                     source={item.fotoLocal ? item.fotoLocal : { uri: item.fotoUrl }}
@@ -121,18 +132,17 @@ function StoreManageCard({
                     resizeMode="cover"
                   />
                 ) : (
-                  <Ionicons name="storefront" size={28} color="#111111" />
+                  <Ionicons
+                    name="storefront"
+                    size={isCompact ? 22 : 28}
+                    color="#111111"
+                  />
                 )}
               </View>
 
               <View style={styles.storeInfoCol}>
                 <View style={styles.storeNameRow}>
                   <Text style={styles.storeName}>{item.namaUsaha}</Text>
-                  <View style={styles.scoreBadge}>
-                    <Text style={styles.scoreBadgeText}>
-                      SKOR {item.skorTotal} • {item.statusKelayakan}
-                    </Text>
-                  </View>
                 </View>
 
                 <Text style={styles.storeMetaLine}>
@@ -140,6 +150,9 @@ function StoreManageCard({
                 </Text>
 
                 <Text style={styles.storeAddressText}>{item.lokasiKota}</Text>
+                <Text style={[styles.storeMetaLine, { marginTop: 4 }]}>
+                  EMAIL: {accountEmail}
+                </Text>
 
                 <View style={styles.openStatusRow}>
                   <View style={item.isBuka ? styles.openBadge : styles.closedBadge}>
@@ -159,14 +172,25 @@ function StoreManageCard({
                   </View>
                 </View>
               </View>
-            </View>
+            </Pressable>
 
-            <View style={styles.storeActionsRow}>
-              <View style={styles.shadowBtnOuter}>
+            <View
+              style={[
+                styles.storeActionsRow,
+                isCompact && styles.storeActionsRowCompact,
+              ]}
+            >
+              <View
+                style={[
+                  styles.shadowBtnOuter,
+                  isCompact && styles.actionBtnGridItem,
+                ]}
+              >
                 <View style={styles.shadowBtnBackdrop} />
                 <Pressable
                   style={({ pressed }) => [
                     item.isBuka ? styles.closeToggleBtn : styles.openToggleBtn,
+                    isCompact && { width: "100%" },
                     pressed && !togglingStatus && styles.btnPressed,
                     togglingStatus && { opacity: 0.65 },
                   ]}
@@ -187,17 +211,24 @@ function StoreManageCard({
                       styles.btnText,
                       { color: item.isBuka ? "#991B1B" : "#166534" },
                     ]}
+                    numberOfLines={1}
                   >
                     {item.isBuka ? "TUTUP GERAI" : "BUKA GERAI"}
                   </Text>
                 </Pressable>
               </View>
 
-              <View style={styles.shadowBtnOuter}>
+              <View
+                style={[
+                  styles.shadowBtnOuter,
+                  isCompact && styles.actionBtnGridItem,
+                ]}
+              >
                 <View style={styles.shadowBtnBackdrop} />
                 <Pressable
                   style={({ pressed }) => [
                     styles.outlineBtn,
+                    isCompact && { width: "100%" },
                     pressed && styles.btnPressed,
                   ]}
                   onPress={onPressEdit}
@@ -207,11 +238,17 @@ function StoreManageCard({
                 </Pressable>
               </View>
 
-              <View style={styles.shadowBtnOuter}>
+              <View
+                style={[
+                  styles.shadowBtnOuter,
+                  isCompact && styles.actionBtnGridItem,
+                ]}
+              >
                 <View style={styles.shadowBtnBackdrop} />
                 <Pressable
                   style={({ pressed }) => [
                     styles.outlineBtn,
+                    isCompact && { width: "100%" },
                     pressed && styles.btnPressed,
                   ]}
                   onPress={onPressUlasan}
@@ -221,11 +258,17 @@ function StoreManageCard({
                 </Pressable>
               </View>
 
-              <View style={styles.shadowBtnOuter}>
+              <View
+                style={[
+                  styles.shadowBtnOuter,
+                  isCompact && styles.actionBtnGridItem,
+                ]}
+              >
                 <View style={styles.shadowBtnBackdrop} />
                 <Pressable
                   style={({ pressed }) => [
                     styles.primaryBtn,
+                    isCompact && { width: "100%" },
                     pressed && styles.btnPressed,
                   ]}
                   onPress={onPressAddMenu}
@@ -235,16 +278,6 @@ function StoreManageCard({
                 </Pressable>
               </View>
             </View>
-          </View>
-
-          <View style={styles.storeLockFooter}>
-            <View style={styles.storeLockLeft}>
-              <Ionicons name="shield-checkmark-outline" size={14} color="#111111" />
-              <Text style={styles.storeLockText}>
-                STATUS BUKA/TUTUP, PROFIL & MENU TERBUKA • NILAI AUDIT DIKUNCI ADMIN
-              </Text>
-            </View>
-            <Text style={styles.storeAccountMeta}>AKUN: {accountEmail}</Text>
           </View>
         </View>
       </View>
@@ -269,10 +302,16 @@ function StoreManageCard({
               </Text>
             </View>
 
-            <View style={styles.segmentGroup}>
+            <View
+              style={[
+                styles.segmentGroup,
+                isCompact && styles.segmentGroupCompact,
+              ]}
+            >
               <Pressable
                 style={[
                   styles.segmentBtn,
+                  isCompact && styles.segmentBtnCompact,
                   styles.segmentBtnDivider,
                   sortTab === "default" && styles.segmentBtnActive,
                 ]}
@@ -293,6 +332,7 @@ function StoreManageCard({
               <Pressable
                 style={[
                   styles.segmentBtn,
+                  isCompact && styles.segmentBtnCompact,
                   styles.segmentBtnDivider,
                   sortTab === "termurah" && styles.segmentBtnActive,
                 ]}
@@ -313,6 +353,7 @@ function StoreManageCard({
               <Pressable
                 style={[
                   styles.segmentBtn,
+                  isCompact && styles.segmentBtnCompact,
                   sortTab === "termahal" && styles.segmentBtnActive,
                 ]}
                 onPress={() => {
@@ -710,7 +751,7 @@ export default function KelolaUMKMAdminScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.navbar}>
-        <View style={styles.navbarInner}>
+        <View style={[styles.navbarInner, isCompact && styles.navbarInnerCompact]}>
           <View style={styles.navLeft}>
             <View style={styles.navBrandRow}>
               <Image
@@ -718,17 +759,16 @@ export default function KelolaUMKMAdminScreen() {
                 style={styles.navLogo}
                 resizeMode="contain"
               />
-              <Text style={styles.navBrandText}>KELOLA TOKO & MENU</Text>
+              <Text
+                style={[styles.navBrandText, isCompact && styles.navBrandTextCompact]}
+                numberOfLines={1}
+              >
+                {isCompact ? "KELOLA TOKO" : "KELOLA TOKO & MENU"}
+              </Text>
             </View>
           </View>
 
-          <View style={styles.navRight}>
-            {!isCompact && (
-              <View style={styles.navAccountBadge}>
-                <Text style={styles.navAccountText}>{accountEmail}</Text>
-              </View>
-            )}
-
+          <View style={[styles.navRight, isCompact && styles.navRightCompact]}>
             <View style={styles.shadowBtnOuter}>
               <View style={styles.shadowBtnBackdrop} />
               <Pressable
@@ -747,6 +787,7 @@ export default function KelolaUMKMAdminScreen() {
               <Pressable
                 style={({ pressed }) => [
                   styles.navLogoutBtn,
+                  isCompact && styles.navLogoutBtnCompact,
                   pressed && !loggingOut && styles.btnPressed,
                   loggingOut && { opacity: 0.65 },
                 ]}
@@ -822,7 +863,10 @@ export default function KelolaUMKMAdminScreen() {
         <FlatList
           data={dataList}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            isCompact && styles.listContentCompact,
+          ]}
           showsVerticalScrollIndicator={false}
           refreshing={refreshing}
           onRefresh={() => {
@@ -862,6 +906,13 @@ export default function KelolaUMKMAdminScreen() {
               onDeleteMenu={handleDeleteMenu}
             />
           )}
+          ListFooterComponent={
+            <View style={styles.footerBox}>
+              <Text style={styles.footerSubtext}>
+                © 2026 PetaRasa UMKM • Kebijakan Privasi • Syarat Ketentuan
+              </Text>
+            </View>
+          }
         />
       )}
 

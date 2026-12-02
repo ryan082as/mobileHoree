@@ -31,15 +31,25 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
   },
+  navbarInnerCompact: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 8,
+  },
   navLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   navBrandRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    flexShrink: 1,
+    minWidth: 0,
   },
   navLogo: {
     width: 30,
@@ -51,6 +61,11 @@ export const styles = StyleSheet.create({
     color: "#111111",
     letterSpacing: 1,
     textTransform: "uppercase",
+    flexShrink: 1,
+  },
+  navBrandTextCompact: {
+    fontSize: 12.5,
+    letterSpacing: 0.6,
   },
   navAccountBadge: {
     backgroundColor: "#ECEEEF",
@@ -133,6 +148,11 @@ export const styles = StyleSheet.create({
     paddingTop: 28,
     paddingBottom: 56,
   },
+  listContentCompact: {
+    paddingHorizontal: 14,
+    paddingTop: 20,
+    paddingBottom: 48,
+  },
 
   // Section Headings (mirrors INSTRUKTUR & PAPAN PERINGKAT PEMBELAJAR)
   sectionHeading: {
@@ -183,8 +203,8 @@ export const styles = StyleSheet.create({
   },
   storeCardBodyCompact: {
     flexDirection: "column",
-    alignItems: "flex-start",
-    padding: 18,
+    alignItems: "stretch",
+    padding: 14,
     gap: 14,
   },
   storeIdentityLeft: {
@@ -192,6 +212,12 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 16,
     flex: 1,
+  },
+  storeIdentityLeftCompact: {
+    flex: undefined,
+    width: "100%",
+    alignItems: "flex-start",
+    gap: 12,
   },
   storeAvatarCircle: {
     width: 66,
@@ -203,6 +229,11 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
+  },
+  storeAvatarCircleCompact: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
   },
   storeAvatarImage: {
     width: "100%",
@@ -259,6 +290,13 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
     alignItems: "center",
+  },
+  storeActionsRowCompact: {
+    width: "100%",
+  },
+  actionBtnGridItem: {
+    width: "48%",
+    flexGrow: 1,
   },
   storeLockFooter: {
     flexDirection: "row",
@@ -322,10 +360,18 @@ export const styles = StyleSheet.create({
     borderColor: "#111111",
     backgroundColor: "#F4F4F4",
   },
+  segmentGroupCompact: {
+    width: "100%",
+  },
   segmentBtn: {
     paddingHorizontal: 13,
     paddingVertical: 8,
     backgroundColor: "#F4F4F4",
+  },
+  segmentBtnCompact: {
+    flex: 1,
+    paddingHorizontal: 8,
+    alignItems: "center",
   },
   segmentBtnDivider: {
     borderRightWidth: 2,
@@ -565,6 +611,10 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+    flexShrink: 0,
+  },
+  navRightCompact: {
+    gap: 6,
   },
   navLogoutBtn: {
     backgroundColor: "#FEE2E2",
@@ -575,6 +625,11 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+  },
+  navLogoutBtnCompact: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    gap: 4,
   },
   navLogoutText: {
     fontFamily: MONO_FONT,
@@ -759,5 +814,18 @@ export const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "800",
     color: "#111111",
+  },
+  footerBox: {
+    marginTop: 20,
+    paddingTop: 16,
+    borderTopWidth: 2,
+    borderTopColor: "#111111",
+    alignItems: "center",
+  },
+  footerSubtext: {
+    fontSize: 11,
+    color: "#74787C",
+    marginTop: 4,
+    textAlign: "center",
   },
 });
