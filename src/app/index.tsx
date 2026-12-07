@@ -1,4 +1,6 @@
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -11,14 +13,11 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
 
-import { KategoriKuliner, UMKMKulinerData } from "@/types/umkm";
-import { getDaftarUMKM, getFollowedGeraiIds } from "@/services/umkmService";
 import { useAuth } from "@/context/AuthContext";
-import { PushNotificationModal } from "@/components/PushNotificationModal";
+import { getDaftarUMKM, getFollowedGeraiIds } from "@/services/umkmService";
 import { styles } from "@/styles/umkmStyles";
+import { KategoriKuliner, UMKMKulinerData } from "@/types/umkm";
 
 type SortMode = "skor" | "az" | "za";
 
@@ -95,10 +94,15 @@ function CatalogToolbar({
           <View style={styles.sortBtnOuter}>
             <View style={styles.sortBtnShadow} />
             <Pressable
-              style={({ pressed }) => [styles.sortBtn, pressed && styles.btnPressed]}
+              style={({ pressed }) => [
+                styles.sortBtn,
+                pressed && styles.btnPressed,
+              ]}
               onPress={() => setShowSortMenu((prev) => !prev)}
             >
-              <Text style={styles.sortBtnText}>URUTKAN: {SORT_LABELS[sortMode]}</Text>
+              <Text style={styles.sortBtnText}>
+                URUTKAN: {SORT_LABELS[sortMode]}
+              </Text>
               <Ionicons
                 name={showSortMenu ? "chevron-up" : "chevron-down"}
                 size={15}
@@ -123,7 +127,9 @@ function CatalogToolbar({
                       setShowSortMenu(false);
                     }}
                   >
-                    <Text style={styles.sortOptionText}>{SORT_LABELS[mode]}</Text>
+                    <Text style={styles.sortOptionText}>
+                      {SORT_LABELS[mode]}
+                    </Text>
                   </Pressable>
                 );
               })}
@@ -183,7 +189,8 @@ export default function Index() {
 
   const isDesktopNav = width >= 768;
   const isCompactToolbar = width < 640;
-  const numColumns = width >= 1060 ? 4 : width >= 760 ? 3 : width >= 520 ? 2 : 1;
+  const numColumns =
+    width >= 1060 ? 4 : width >= 760 ? 3 : width >= 520 ? 2 : 1;
   const horizontalPadding = width < 520 ? 16 : 20;
   const innerWidth = Math.min(width, 1180) - horizontalPadding * 2;
   const gridGap = 18;
@@ -194,11 +201,11 @@ export default function Index() {
 
   const [allUMKM, setAllUMKM] = useState<UMKMKulinerData[]>([]);
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
-  const [notifModalOpen, setNotifModalOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortMode, setSortMode] = useState<SortMode>("skor");
   const [showSortMenu, setShowSortMenu] = useState<boolean>(false);
-  const [selectedCategory, setSelectedCategory] = useState<KategoriKuliner>("Semua");
+  const [selectedCategory, setSelectedCategory] =
+    useState<KategoriKuliner>("Semua");
   const [filteredUMKM, setFilteredUMKM] = useState<UMKMKulinerData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -227,13 +234,13 @@ export default function Index() {
         setIsRefreshing(false);
       }
     },
-    [user?.id]
+    [user?.id],
   );
 
   useFocusEffect(
     useCallback(() => {
       loadData(hasLoadedRef.current);
-    }, [loadData])
+    }, [loadData]),
   );
 
   useEffect(() => {
@@ -314,7 +321,9 @@ export default function Index() {
             <View
               style={[
                 styles.cardOpenCorner,
-                item.isBuka ? styles.cardOpenCornerOpen : styles.cardOpenCornerClosed,
+                item.isBuka
+                  ? styles.cardOpenCornerOpen
+                  : styles.cardOpenCornerClosed,
               ]}
             >
               <Ionicons
@@ -324,7 +333,9 @@ export default function Index() {
               />
               <Text
                 style={
-                  item.isBuka ? styles.cardOpenCornerTextOpen : styles.cardOpenCornerTextClosed
+                  item.isBuka
+                    ? styles.cardOpenCornerTextOpen
+                    : styles.cardOpenCornerTextClosed
                 }
               >
                 {item.isBuka ? "BUKA" : "TUTUP"}
@@ -346,14 +357,20 @@ export default function Index() {
               {/* Rating & Bintang */}
               <View style={styles.progressSection}>
                 <View style={styles.progressHeaderRow}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 3,
+                    }}
+                  >
                     {[1, 2, 3, 4, 5].map((idx) => {
                       const iconName =
                         ratingValue >= idx
                           ? "star"
                           : ratingValue >= idx - 0.5
-                          ? "star-half"
-                          : "star-outline";
+                            ? "star-half"
+                            : "star-outline";
                       return (
                         <Ionicons
                           key={idx}
@@ -363,7 +380,9 @@ export default function Index() {
                         />
                       );
                     })}
-                    <Text style={[styles.progressPercentText, { marginLeft: 5 }]}>
+                    <Text
+                      style={[styles.progressPercentText, { marginLeft: 5 }]}
+                    >
                       {starRating}
                     </Text>
                   </View>
@@ -436,12 +455,36 @@ export default function Index() {
                   styles.navOutlineBtn,
                   pressed && styles.btnPressed,
                 ]}
-                onPress={() => {
-                  setNotifModalOpen(true);
-                }}
+                onPress={() => router.push("/notifikasi" as any)}
               >
-                <Ionicons name="notifications-outline" size={14} color="#111111" />
-                {isDesktopNav && <Text style={styles.navOutlineBtnText}>NOTIF</Text>}
+                <Ionicons
+                  name="notifications-outline"
+                  size={14}
+                  color="#111111"
+                />
+                {isDesktopNav && (
+                  <Text style={styles.navOutlineBtnText}>NOTIF</Text>
+                )}
+              </Pressable>
+            </View>
+
+            <View style={styles.navActionOuter}>
+              <View style={styles.navActionShadow} />
+              <Pressable
+                style={({ pressed }) => [
+                  styles.navOutlineBtn,
+                  pressed && styles.btnPressed,
+                ]}
+                onPress={() => router.push("/testing" as any)}
+              >
+                <Ionicons
+                  name="notifications-outline"
+                  size={14}
+                  color="#111111"
+                />
+                {isDesktopNav && (
+                  <Text style={styles.navOutlineBtnText}>testing</Text>
+                )}
               </Pressable>
             </View>
 
@@ -515,8 +558,14 @@ export default function Index() {
             <View style={styles.stateBoxOuter}>
               <View style={styles.stateBoxShadow} />
               <View style={styles.stateBox}>
-                <Ionicons name="cloud-offline-outline" size={44} color="#DC2626" />
-                <Text style={styles.stateTitle}>GAGAL MEMUAT DATA SUPABASE</Text>
+                <Ionicons
+                  name="cloud-offline-outline"
+                  size={44}
+                  color="#DC2626"
+                />
+                <Text style={styles.stateTitle}>
+                  GAGAL MEMUAT DATA SUPABASE
+                </Text>
                 <Text style={styles.stateSubtitle}>{errorMessage}</Text>
                 <View style={[styles.cardBtnOuter, { marginTop: 18 }]}>
                   <View style={styles.cardBtnShadow} />
@@ -540,7 +589,8 @@ export default function Index() {
                 <Ionicons name="restaurant-outline" size={42} color="#74787C" />
                 <Text style={styles.stateTitle}>GERAI TIDAK DITEMUKAN</Text>
                 <Text style={styles.stateSubtitle}>
-                  Tidak ada usaha kuliner yang cocok dengan filter pencarian saat ini.
+                  Tidak ada usaha kuliner yang cocok dengan filter pencarian
+                  saat ini.
                 </Text>
               </View>
             </View>
@@ -578,10 +628,6 @@ export default function Index() {
           </Pressable>
         </View>
       )}
-      <PushNotificationModal
-        visible={notifModalOpen}
-        onClose={() => setNotifModalOpen(false)}
-      />
     </SafeAreaView>
   );
 }

@@ -28,8 +28,13 @@ function estimateBase64Bytes(base64: string): number {
 export async function compressImageToDataUri(
   uri: string,
   fallbackBase64?: string | null,
-  fallbackMimeType?: string
-): Promise<{ dataUri: string; width?: number; height?: number; sizeBytes: number }> {
+  fallbackMimeType?: string,
+): Promise<{
+  dataUri: string;
+  width?: number;
+  height?: number;
+  sizeBytes: number;
+}> {
   try {
     const manipulated = await ImageManipulator.manipulateAsync(
       uri,
@@ -38,7 +43,7 @@ export async function compressImageToDataUri(
         compress: JPEG_QUALITY,
         format: ImageManipulator.SaveFormat.JPEG,
         base64: true,
-      }
+      },
     );
 
     if (manipulated.base64) {
@@ -54,7 +59,10 @@ export async function compressImageToDataUri(
   }
 
   if (fallbackBase64) {
-    const cleanBase64 = fallbackBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "");
+    const cleanBase64 = fallbackBase64.replace(
+      /^data:image\/[a-zA-Z0-9.+-]+;base64,/,
+      "",
+    );
     const mime = fallbackMimeType || "image/jpeg";
     return {
       dataUri: `data:${mime};base64,${cleanBase64}`,
@@ -70,7 +78,9 @@ export async function compressImageToDataUri(
     };
   }
 
-  throw new Error("Gagal memproses file gambar. Silakan pilih foto berformat JPG atau PNG.");
+  throw new Error(
+    "Gagal memproses file gambar. Silakan pilih foto berformat JPG atau PNG.",
+  );
 }
 
 /**
@@ -81,7 +91,7 @@ export async function pickStorePhotoFromGallery(): Promise<PickedStorePhoto | nu
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       throw new Error(
-        "Izin akses galeri ditolak. Aktifkan izin Galeri/Foto di pengaturan perangkat Anda."
+        "Izin akses galeri ditolak. Aktifkan izin Galeri/Foto di pengaturan perangkat Anda.",
       );
     }
   }
@@ -102,7 +112,7 @@ export async function pickStorePhotoFromGallery(): Promise<PickedStorePhoto | nu
   const processed = await compressImageToDataUri(
     asset.uri,
     asset.base64,
-    asset.mimeType || "image/jpeg"
+    asset.mimeType || "image/jpeg",
   );
 
   return {
@@ -133,7 +143,7 @@ export async function pickStorePhotoFromFileManager(): Promise<PickedStorePhoto 
   const processed = await compressImageToDataUri(
     asset.uri,
     null,
-    asset.mimeType || "image/jpeg"
+    asset.mimeType || "image/jpeg",
   );
 
   return {

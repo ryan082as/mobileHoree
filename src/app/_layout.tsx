@@ -1,21 +1,23 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Stack, useRouter, useSegments } from "expo-router";
-import * as Notifications from "expo-notifications";
-import { ActivityIndicator, Image, Platform, Text, View } from "react-native";
-import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import {
   extractNotificationRoute,
   registerForPushNotificationsAsync,
   setupAndroidNotificationChannels,
 } from "@/services/notificationService";
+import * as Notifications from "expo-notifications";
+import { Stack, useRouter, useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Image, Platform, Text, View } from "react-native";
 
 function RootLayoutNav() {
   const { session, user, isLoading, isRoleLoading, isStoreOwner } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
-  const [pendingNotificationRoute, setPendingNotificationRoute] = useState<string | null>(null);
+  const [pendingNotificationRoute, setPendingNotificationRoute] = useState<
+    string | null
+  >(null);
   const lastHandledNotifIdRef = useRef<string | null>(null);
   const registeredUserKeyRef = useRef<string | null>(null);
 
@@ -44,7 +46,9 @@ function RootLayoutNav() {
   useEffect(() => {
     if (Platform.OS === "web") return;
 
-    const handleNotificationResponse = (response: Notifications.NotificationResponse | null) => {
+    const handleNotificationResponse = (
+      response: Notifications.NotificationResponse | null,
+    ) => {
       if (!response) return;
       const notifId = response.notification.request.identifier;
       if (notifId && lastHandledNotifIdRef.current === notifId) return;
@@ -58,20 +62,24 @@ function RootLayoutNav() {
     };
 
     // Foreground listener (notifikasi diterima saat aplikasi terbuka)
-    const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
-      if (__DEV__) {
-        console.log(
-          "[petaRasa Notif Foreground]",
-          notification.request.content.title,
-          notification.request.content.data
-        );
-      }
-    });
+    const receivedSub = Notifications.addNotificationReceivedListener(
+      (notification) => {
+        if (__DEV__) {
+          console.log(
+            "[petaRasa Notif Foreground]",
+            notification.request.content.title,
+            notification.request.content.data,
+          );
+        }
+      },
+    );
 
     // Background / Tap listener (notifikasi diketuk dari tray)
-    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
-      handleNotificationResponse(response);
-    });
+    const responseSub = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        handleNotificationResponse(response);
+      },
+    );
 
     // Cold-Start check (aplikasi dibuka dari keadaan tertutup lewat ketukan notifikasi)
     Notifications.getLastNotificationResponseAsync()
@@ -160,7 +168,14 @@ function RootLayoutNav() {
           />
         </View>
         <ActivityIndicator size="large" color="#ffffff" />
-        <Text style={{ color: "#E9F5E8", fontSize: 13, marginTop: 14, fontWeight: "600" }}>
+        <Text
+          style={{
+            color: "#E9F5E8",
+            fontSize: 13,
+            marginTop: 14,
+            fontWeight: "600",
+          }}
+        >
           Memeriksa sesi autentikasi petaRasa...
         </Text>
       </View>
@@ -246,6 +261,14 @@ function RootLayoutNav() {
           options={{
             headerShown: false,
             title: "SOP & Regulasi Kuliner",
+          }}
+        />
+
+        <Stack.Screen
+          name="notifikasi/index"
+          options={{
+            headerShown: false,
+            title: "Notifikasi petaRasa",
           }}
         />
       </Stack>
