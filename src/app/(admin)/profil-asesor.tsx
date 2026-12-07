@@ -15,13 +15,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/context/AuthContext";
-import { getFollowedGeraiIds, getUMKMMilikUser } from "@/services/umkmService";
-import { PushNotificationModal } from "@/components/PushNotificationModal";
-import { TokenManager } from "@/services/tokenManager";
+import { getUMKMMilikUser } from "@/services/umkmService";
 import { UMKMKulinerData } from "@/types/umkm";
 import { styles } from "@/styles/profilStyles";
-
-type ActiveTab = "layanan" | "token";
 
 interface TableRowItem {
   id: string;
@@ -40,21 +36,13 @@ const BARCODE_PATTERN = [
 
 export default function ProfilAsesorScreen() {
   const router = useRouter();
-  const { user, session, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const { width } = useWindowDimensions();
   const isCompact = width < 640;
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>("layanan");
   const [loggingOut, setLoggingOut] = useState(false);
   const [ownedStores, setOwnedStores] = useState<UMKMKulinerData[]>([]);
-  const [followedCount, setFollowedCount] = useState<number>(0);
-  const [notifModalOpen, setNotifModalOpen] = useState(false);
   const [showMemberTicket, setShowMemberTicket] = useState(false);
-
-  // Persistent Token Manager state (expo-secure-store)
-  const [storedToken, setStoredToken] = useState<string | null>(null);
-  const [showFullToken, setShowFullToken] = useState(false);
-  const [tokenStatusMessage, setTokenStatusMessage] = useState<string>("");
 
   useFocusEffect(
     useCallback(() => {
@@ -62,40 +50,8 @@ export default function ProfilAsesorScreen() {
       getUMKMMilikUser(user.id)
         .then((stores) => setOwnedStores(stores))
         .catch(() => setOwnedStores([]));
-
-      getFollowedGeraiIds(user.id)
-        .then((ids) => setFollowedCount(ids.length))
-        .catch(() => setFollowedCount(0));
-
-      TokenManager.getToken().then((tok) => {
-        setStoredToken(tok);
-      });
     }, [user?.id])
   );
-
-  const handleSaveCurrentToken = async () => {
-    if (session?.access_token) {
-      await TokenManager.saveToken(session.access_token);
-      setStoredToken(session.access_token);
-      setTokenStatusMessage("Token JWT berhasil disimpan ke SecureStore.");
-    } else {
-      Alert.alert("Perhatian", "Tidak ada sesi aktif untuk menyimpan token.");
-    }
-  };
-
-  const handleFetchToken = async () => {
-    const token = await TokenManager.getToken();
-    setStoredToken(token);
-    setTokenStatusMessage(
-      token ? "Token JWT berhasil diambil dari SecureStore." : "SecureStore kosong."
-    );
-  };
-
-  const handleDeleteToken = async () => {
-    await TokenManager.deleteToken();
-    setStoredToken(null);
-    setTokenStatusMessage("Token JWT berhasil dihapus dari SecureStore.");
-  };
 
   const isStoreOwner = ownedStores.length > 0;
   const namaLengkap =
@@ -140,15 +96,6 @@ export default function ProfilAsesorScreen() {
   };
 
   const layananRows: TableRowItem[] = [
-    {
-      id: "notif",
-      icon: "notifications-outline",
-      title: "Pusat Notifikasi & Push Token",
-      description:
-        `Aktifkan ExponentPushToken untuk notifikasi Gerai Buka/Tutup & Menu Baru (${followedCount} gerai diikuti).`,
-      actionLabel: "BUKA",
-      onPress: () => setNotifModalOpen(true),
-    },
     ...(isStoreOwner
       ? [
           {
@@ -176,11 +123,6 @@ export default function ProfilAsesorScreen() {
   ];
 
   const activeRows = layananRows;
-
-  const activeHeaderTitle =
-    activeTab === "layanan"
-      ? "LAYANAN APLIKASI"
-      : "TOKEN JWT (EXPO SECURESTORE)";
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -220,10 +162,6 @@ export default function ProfilAsesorScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* SECTION 1: PROFIL PENGGUNA (Matches INSTRUKTUR Card in reference) */}
-        <Text style={styles.sectionHeading}>
-          {isStoreOwner ? "PEMILIK GERAI UMKM" : "PROFIL PENGGUNA"}
-        </Text>
-
         <View style={styles.cardOuter}>
           <View style={styles.cardShadowBackdrop} />
           <View style={styles.card}>
@@ -262,264 +200,107 @@ export default function ProfilAsesorScreen() {
           </View>
         </View>
 
-        {/* SECTION 2: AKTIVITAS, LAYANAN & TOKEN (Matches PAPAN PERINGKAT Card in reference) */}
+        {/* SECTION 2: AKTIVITAS & LAYANAN AKUN */}
         <Text style={styles.sectionHeading}>AKTIVITAS & LAYANAN AKUN</Text>
-        <Text style={styles.sectionSubheading}>
-          Akses cepat menu operasional, layanan aplikasi, serta manajemen token JWT terenkripsi.
-        </Text>
 
         <View style={styles.cardOuter}>
           <View style={styles.cardShadowBackdrop} />
           <View style={styles.card}>
-            {/* Card Header + 2-Segment Switcher (LAYANAN | TOKEN JWT) */}
-            <View style={styles.tableCardHeader}>
-              <View>
-                <Text style={styles.tableCardTitle}>{activeHeaderTitle}</Text>
-                <Text style={styles.tableCardMeta}>
-                  ID: {uidShort} • {isStoreOwner ? "Sertifikasi Mitra petaRasa" : "Silver Member petaRasa"}
-                </Text>
-              </View>
-
-              <View style={styles.segmentGroup}>
-                <Pressable
-                  style={[
-                    styles.segmentBtn,
-                    styles.segmentBtnDivider,
-                    activeTab === "layanan" && styles.segmentBtnActive,
-                  ]}
-                  onPress={() => setActiveTab("layanan")}
-                >
-                  <Text
-                    style={[
-                      styles.segmentBtnText,
-                      activeTab === "layanan" && styles.segmentBtnTextActive,
-                    ]}
-                  >
-                    LAYANAN
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  style={[
-                    styles.segmentBtn,
-                    activeTab === "token" && styles.segmentBtnActive,
-                  ]}
-                  onPress={() => setActiveTab("token")}
-                >
-                  <Text
-                    style={[
-                      styles.segmentBtnText,
-                      activeTab === "token" && styles.segmentBtnTextActive,
-                    ]}
-                  >
-                    TOKEN JWT
-                  </Text>
-                </Pressable>
+            {/* Table Column Headers */}
+            <View style={styles.tableColHeader}>
+              <Text style={[styles.colHeaderText, styles.colIndex]}>#</Text>
+              <Text style={[styles.colHeaderText, styles.colName]}>MENU / FITUR</Text>
+              {!isCompact && (
+                <Text style={[styles.colHeaderText, styles.colDesc]}>KETERANGAN</Text>
+              )}
+              <View style={styles.colAction}>
+                <Text style={styles.colHeaderText}>AKSI</Text>
               </View>
             </View>
 
-            {/* Tab Content */}
-            {activeTab === "token" ? (
-              <>
-                <View style={styles.tableColHeader}>
-                  <Text style={[styles.colHeaderText, { flex: 1 }]}>
-                    PENYIMPANAN KREDENSIAL PERANGKAT (EXPO SECURESTORE)
-                  </Text>
-                </View>
-
-                <View style={styles.tokenBody}>
-                  <View style={styles.tokenStatusRow}>
-                    <Text style={styles.tokenDesc}>
-                      Token autentikasi JWT disimpan secara persisten di hardware-encrypted
-                      SecureStore perangkat.
-                    </Text>
+            {/* Table Rows */}
+            {activeRows.map((row, idx) => {
+              const isLast = idx === activeRows.length - 1;
+              return (
+                <Pressable
+                  key={row.id}
+                  style={[styles.tableRow, isLast && styles.tableRowLast]}
+                  onPress={row.onPress}
+                >
+                  <View style={styles.colIndex}>
                     <View
                       style={[
-                        styles.tokenPill,
-                        storedToken ? styles.tokenPillSaved : styles.tokenPillEmpty,
+                        styles.rankSquare,
+                        row.danger && styles.rankSquareDanger,
                       ]}
                     >
                       <Text
                         style={[
-                          styles.tokenPillText,
-                          !storedToken && styles.tokenBtnTextDanger,
+                          styles.rankSquareText,
+                          row.danger && styles.rankSquareTextDanger,
                         ]}
                       >
-                        {storedToken ? "TERSIMPAN" : "KOSONG"}
+                        {idx + 1}
                       </Text>
                     </View>
                   </View>
 
-                  <View style={styles.tokenValueBox}>
-                    <View style={styles.tokenValueHeader}>
-                      <Text style={styles.tokenValueLabel}>NILAI TOKEN TERSIMPAN</Text>
-                      {storedToken && (
-                        <Pressable onPress={() => setShowFullToken((prev) => !prev)}>
-                          <Text style={styles.tokenToggleText}>
-                            {showFullToken ? "SEMBUNYIKAN" : "TAMPILKAN SEMUA"}
-                          </Text>
-                        </Pressable>
-                      )}
+                  <View style={styles.colName}>
+                    <View style={styles.rowTitleGroup}>
+                      <Ionicons
+                        name={row.icon}
+                        size={16}
+                        color={row.danger ? "#991B1B" : "#111111"}
+                      />
+                      <Text
+                        style={[
+                          styles.rowTitleText,
+                          row.danger && styles.rowTitleDanger,
+                        ]}
+                      >
+                        {row.title}
+                      </Text>
                     </View>
-                    <Text
-                      style={[
-                        styles.tokenCodeText,
-                        !storedToken && { color: "#74787C" },
-                      ]}
-                      numberOfLines={showFullToken ? undefined : 2}
-                      selectable
-                    >
-                      {storedToken || "Belum ada token JWT yang tersimpan di SecureStore."}
-                    </Text>
+                    {isCompact && (
+                      <Text style={styles.rowDescMobile} numberOfLines={2}>
+                        {row.description}
+                      </Text>
+                    )}
                   </View>
 
-                  {tokenStatusMessage ? (
-                    <Text style={styles.tokenNoticeText}>• {tokenStatusMessage}</Text>
-                  ) : null}
-
-                  <View style={styles.tokenActionsRow}>
-                    <View style={[styles.shadowBtnOuter, styles.tokenActionBtnWrap]}>
-                      <View style={styles.shadowBtnBackdrop} />
-                      <Pressable
-                        style={({ pressed }) => [
-                          styles.tokenBtnPrimary,
-                          pressed && styles.btnPressed,
-                        ]}
-                        onPress={handleFetchToken}
-                      >
-                        <Text style={styles.tokenBtnText}>AMBIL TOKEN</Text>
-                      </Pressable>
-                    </View>
-
-                    <View style={[styles.shadowBtnOuter, styles.tokenActionBtnWrap]}>
-                      <View style={styles.shadowBtnBackdrop} />
-                      <Pressable
-                        style={({ pressed }) => [
-                          styles.tokenBtnSecondary,
-                          pressed && styles.btnPressed,
-                        ]}
-                        onPress={handleSaveCurrentToken}
-                      >
-                        <Text style={styles.tokenBtnText}>SIMPAN SESI</Text>
-                      </Pressable>
-                    </View>
-
-                    <View style={[styles.shadowBtnOuter, styles.tokenActionBtnWrap]}>
-                      <View style={styles.shadowBtnBackdrop} />
-                      <Pressable
-                        style={({ pressed }) => [
-                          styles.tokenBtnDanger,
-                          pressed && styles.btnPressed,
-                        ]}
-                        onPress={handleDeleteToken}
-                      >
-                        <Text style={[styles.tokenBtnText, styles.tokenBtnTextDanger]}>
-                          HAPUS TOKEN
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                </View>
-              </>
-            ) : (
-              <>
-                {/* Table Column Headers */}
-                <View style={styles.tableColHeader}>
-                  <Text style={[styles.colHeaderText, styles.colIndex]}>#</Text>
-                  <Text style={[styles.colHeaderText, styles.colName]}>MENU / FITUR</Text>
                   {!isCompact && (
-                    <Text style={[styles.colHeaderText, styles.colDesc]}>KETERANGAN</Text>
+                    <View style={styles.colDesc}>
+                      <Text style={styles.rowDescText} numberOfLines={2}>
+                        {row.description}
+                      </Text>
+                    </View>
                   )}
+
                   <View style={styles.colAction}>
-                    <Text style={styles.colHeaderText}>AKSI</Text>
-                  </View>
-                </View>
-
-                {/* Table Rows */}
-                {activeRows.map((row, idx) => {
-                  const isLast = idx === activeRows.length - 1;
-                  return (
-                    <Pressable
-                      key={row.id}
-                      style={[styles.tableRow, isLast && styles.tableRowLast]}
-                      onPress={row.onPress}
+                    <View
+                      style={[
+                        styles.rowActionBtn,
+                        row.danger && styles.rowActionBtnDanger,
+                      ]}
                     >
-                      <View style={styles.colIndex}>
-                        <View
-                          style={[
-                            styles.rankSquare,
-                            row.danger && styles.rankSquareDanger,
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.rankSquareText,
-                              row.danger && styles.rankSquareTextDanger,
-                            ]}
-                          >
-                            {idx + 1}
-                          </Text>
-                        </View>
-                      </View>
-
-                      <View style={styles.colName}>
-                        <View style={styles.rowTitleGroup}>
-                          <Ionicons
-                            name={row.icon}
-                            size={16}
-                            color={row.danger ? "#991B1B" : "#111111"}
-                          />
-                          <Text
-                            style={[
-                              styles.rowTitleText,
-                              row.danger && styles.rowTitleDanger,
-                            ]}
-                          >
-                            {row.title}
-                          </Text>
-                        </View>
-                        {isCompact && (
-                          <Text style={styles.rowDescMobile} numberOfLines={2}>
-                            {row.description}
-                          </Text>
-                        )}
-                      </View>
-
-                      {!isCompact && (
-                        <View style={styles.colDesc}>
-                          <Text style={styles.rowDescText} numberOfLines={2}>
-                            {row.description}
-                          </Text>
-                        </View>
-                      )}
-
-                      <View style={styles.colAction}>
-                        <View
-                          style={[
-                            styles.rowActionBtn,
-                            row.danger && styles.rowActionBtnDanger,
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.rowActionText,
-                              row.danger && styles.rowActionTextDanger,
-                            ]}
-                          >
-                            {row.actionLabel}
-                          </Text>
-                          <Ionicons
-                            name="arrow-forward"
-                            size={12}
-                            color={row.danger ? "#991B1B" : "#111111"}
-                          />
-                        </View>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </>
-            )}
+                      <Text
+                        style={[
+                          styles.rowActionText,
+                          row.danger && styles.rowActionTextDanger,
+                        ]}
+                      >
+                        {row.actionLabel}
+                      </Text>
+                      <Ionicons
+                        name="arrow-forward"
+                        size={12}
+                        color={row.danger ? "#991B1B" : "#111111"}
+                      />
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -544,6 +325,13 @@ export default function ProfilAsesorScreen() {
               {loggingOut ? "MENGELUARKAN..." : "KELUAR DARI AKUN (LOGOUT)"}
             </Text>
           </Pressable>
+        </View>
+
+        {/* Footer */}
+        <View style={styles.footerBox}>
+          <Text style={styles.footerSubtext}>
+            © 2026 PetaRasa UMKM • Kebijakan Privasi • Syarat Ketentuan
+          </Text>
         </View>
       </ScrollView>
 
@@ -627,11 +415,6 @@ export default function ProfilAsesorScreen() {
           </View>
         </View>
       </Modal>
-
-      <PushNotificationModal
-        visible={notifModalOpen}
-        onClose={() => setNotifModalOpen(false)}
-      />
     </SafeAreaView>
   );
 }

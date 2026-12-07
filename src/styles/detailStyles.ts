@@ -28,7 +28,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 10,
     gap: 12,
   },
   navLeft: {
@@ -49,8 +49,8 @@ export const styles = StyleSheet.create({
     flexShrink: 1,
   },
   navLogo: {
-    width: 30,
-    height: 30,
+    width: 40,
+    height: 40,
   },
   navBrandText: {
     fontSize: 14,
@@ -662,21 +662,72 @@ export const styles = StyleSheet.create({
     borderWidth: 1.5,
     padding: 5,
   },
+  reviewNoticeBanner: {
+    borderWidth: 1.5,
+    borderColor: "#111111",
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  reviewNoticeSuccess: {
+    backgroundColor: "#DCFCE7",
+  },
+  reviewNoticeError: {
+    backgroundColor: "#FEE2E2",
+    borderColor: "#DC2626",
+  },
+  reviewNoticeText: {
+    flex: 1,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#166534",
+  },
+  reviewNoticeTextError: {
+    color: "#991B1B",
+  },
   replyBox: {
     marginTop: 10,
     backgroundColor: "#E3F4EE",
     borderColor: "#111111",
     borderWidth: 1.5,
     padding: 10,
+    gap: 8,
   },
   replyItem: {
     marginTop: 2,
   },
+  replyItemDivider: {
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#B7E0D2",
+  },
   replyHeader: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 5,
     marginBottom: 4,
+  },
+  replyRoleBadge: {
+    backgroundColor: "#52B79B",
+    borderWidth: 1,
+    borderColor: "#111111",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+  },
+  replyRoleBadgeCustomer: {
+    backgroundColor: "#FFFFFF",
+  },
+  replyRoleBadgeText: {
+    fontFamily: MONO_FONT,
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: "#111111",
+    letterSpacing: 0.4,
   },
   replySender: {
     fontFamily: MONO_FONT,
@@ -916,5 +967,20 @@ export const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "800",
     color: "#111111",
+  },
+
+  // Footer
+  footerBox: {
+    marginTop: 4,
+    paddingTop: 16,
+    borderTopWidth: 2,
+    borderTopColor: "#111111",
+    alignItems: "center",
+  },
+  footerSubtext: {
+    fontSize: 11,
+    color: "#74787C",
+    marginTop: 4,
+    textAlign: "center",
   },
 });

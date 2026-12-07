@@ -42,8 +42,8 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   navLogo: {
-    width: 30,
-    height: 30,
+    width: 40,
+    height: 40,
   },
   navBrandText: {
     fontSize: 14,

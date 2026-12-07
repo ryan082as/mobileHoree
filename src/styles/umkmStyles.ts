@@ -28,8 +28,12 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 10,
     gap: 12,
+  },
+  navbarInnerMobile: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
   navbarBrand: {
     flexDirection: "row",
@@ -38,15 +42,22 @@ export const styles = StyleSheet.create({
     flexShrink: 1,
   },
   navbarLogo: {
-    width: 34,
-    height: 34,
+    width: 46,
+    height: 46,
+  },
+  navbarLogoMobile: {
+    width: 40,
+    height: 40,
   },
   navbarBrandText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "900",
     color: "#111111",
     letterSpacing: 1,
     textTransform: "uppercase",
+  },
+  navbarBrandTextMobile: {
+    fontSize: 15,
   },
   navbarRight: {
     flexDirection: "row",
@@ -128,6 +139,9 @@ export const styles = StyleSheet.create({
     paddingTop: 22,
     paddingBottom: 40,
   },
+  scrollContentCompact: {
+    paddingTop: 14,
+  },
   columnWrapper: {
     justifyContent: "flex-start",
     gap: 18,
@@ -144,9 +158,9 @@ export const styles = StyleSheet.create({
   toolbarRowCompact: {
     flexDirection: "column",
     gap: 10,
+    marginBottom: 12,
   },
   searchBox: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#F4F4F4",
@@ -157,13 +171,51 @@ export const styles = StyleSheet.create({
     height: 46,
     gap: 8,
   },
+  searchBoxDesktop: {
+    flex: 1,
+  },
+  searchBoxCompact: {
+    width: "100%",
+    height: 42,
+    paddingHorizontal: 12,
+    gap: 8,
+  },
   searchInput: {
     flex: 1,
+    minWidth: 0,
+    height: "100%",
     fontSize: 14,
     color: "#111111",
     paddingVertical: 0,
   },
+  searchInputCompact: {
+    fontSize: 13,
+  },
   sortWrapper: {
+    position: "relative",
+    zIndex: 40,
+  },
+  sortWrapperCompact: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  sortLabelCompactRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  sortLabelCompact: {
+    fontFamily: MONO_FONT,
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#4B4F53",
+    letterSpacing: 0.7,
+    textTransform: "uppercase",
+  },
+  sortControlBox: {
     position: "relative",
     zIndex: 40,
   },
@@ -172,6 +224,10 @@ export const styles = StyleSheet.create({
     paddingRight: 3,
     paddingBottom: 3,
   },
+  sortBtnOuterCompact: {
+    paddingRight: 2,
+    paddingBottom: 2,
+  },
   sortBtnShadow: {
     position: "absolute",
     top: 3,
@@ -179,6 +235,10 @@ export const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: "#111111",
+  },
+  sortBtnShadowCompact: {
+    top: 2,
+    left: 2,
   },
   sortBtn: {
     height: 46,
@@ -193,6 +253,12 @@ export const styles = StyleSheet.create({
     gap: 10,
     minWidth: 185,
   },
+  sortBtnCompact: {
+    height: 34,
+    paddingHorizontal: 10,
+    gap: 8,
+    minWidth: 110,
+  },
   sortBtnText: {
     fontFamily: MONO_FONT,
     fontSize: 11.5,
@@ -200,6 +266,10 @@ export const styles = StyleSheet.create({
     color: "#111111",
     letterSpacing: 0.8,
     textTransform: "uppercase",
+  },
+  sortBtnTextCompact: {
+    fontSize: 10.5,
+    letterSpacing: 0.6,
   },
   sortDropdown: {
     position: "absolute",
@@ -212,11 +282,18 @@ export const styles = StyleSheet.create({
     zIndex: 50,
     elevation: 8,
   },
+  sortDropdownCompact: {
+    top: 39,
+  },
   sortOptionItem: {
     paddingVertical: 11,
     paddingHorizontal: 14,
     borderBottomWidth: 1,
     borderBottomColor: "#D1D5DB",
+  },
+  sortOptionItemCompact: {
+    paddingVertical: 9,
+    paddingHorizontal: 10,
   },
   sortOptionItemActive: {
     backgroundColor: "#52B79B",
@@ -228,6 +305,9 @@ export const styles = StyleSheet.create({
     color: "#111111",
     letterSpacing: 0.6,
     textTransform: "uppercase",
+  },
+  sortOptionTextCompact: {
+    fontSize: 10.5,
   },
 
   // 3. Category Filter Strip & User Meta Strip

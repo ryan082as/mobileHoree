@@ -424,6 +424,7 @@ export interface ReplyUlasanInput {
   pengirimEmail: string;
   pengirimNama: string;
   teksPesan: string;
+  role?: "konsumen" | "pemilik_gerai";
 }
 
 export async function replyToUlasan(input: ReplyUlasanInput): Promise<UlasanKuliner> {
@@ -446,11 +447,12 @@ export async function replyToUlasan(input: ReplyUlasanInput): Promise<UlasanKuli
     ? existing.thread_balasan
     : [];
 
+  const replyRole = input.role ?? "pemilik_gerai";
   const newReply: PesanThread = {
     id: `reply-${Date.now()}`,
     pengirimEmail: input.pengirimEmail,
     pengirimNama: input.pengirimNama,
-    role: "pemilik_gerai",
+    role: replyRole,
     teksPesan: cleanReply,
     waktuKirim: new Date().toLocaleString("id-ID", {
       year: "numeric",
@@ -466,10 +468,18 @@ export async function replyToUlasan(input: ReplyUlasanInput): Promise<UlasanKuli
     .update({ thread_balasan: [...currentThread, newReply] })
     .eq("id", input.reviewId)
     .select("*")
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
-    throw formatSupabaseError(error, "Gagal mengirim balasan ulasan. Pastikan Anda pemilik gerai ini.");
+  if (error) {
+    throw formatSupabaseError(error, "Gagal mengirim balasan ulasan.");
+  }
+
+  if (!data) {
+    throw new Error(
+      replyRole === "konsumen"
+        ? "Balasan pelanggan belum diizinkan oleh RLS Supabase. Jalankan policy UPDATE ulasan terbaru dari 001_create_tables_and_rls.sql di Supabase SQL Editor."
+        : "Gagal mengirim balasan ulasan. Pastikan Anda login dengan akun pemilik gerai ini."
+    );
   }
 
   return mapUlasanRow(data);

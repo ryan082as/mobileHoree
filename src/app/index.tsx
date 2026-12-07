@@ -17,13 +17,11 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { KategoriKuliner, UMKMKulinerData } from "@/types/umkm";
 import { getDaftarUMKM, getFollowedGeraiIds } from "@/services/umkmService";
 import { useAuth } from "@/context/AuthContext";
-import { PushNotificationModal } from "@/components/PushNotificationModal";
 import { styles } from "@/styles/umkmStyles";
 
-type SortMode = "skor" | "az" | "za";
+type SortMode = "az" | "za";
 
 const SORT_LABELS: Record<SortMode, string> = {
-  skor: "SKOR TERTINGGI",
   az: "A - Z",
   za: "Z - A",
 };
@@ -73,62 +71,126 @@ function CatalogToolbar({
     <View style={{ zIndex: 30 }}>
       {/* 1. Search Input + Sort Button Row */}
       <View style={[styles.toolbarRow, isCompact && styles.toolbarRowCompact]}>
-        <View style={styles.searchBox}>
-          <Ionicons name="search" size={18} color="#74787C" />
+        <View
+          style={[
+            styles.searchBox,
+            isCompact ? styles.searchBoxCompact : styles.searchBoxDesktop,
+          ]}
+        >
+          <Ionicons
+            name="search"
+            size={isCompact ? 16 : 18}
+            color="#74787C"
+          />
           <TextInput
             placeholder="Cari kedai kuliner, pemilik, atau kota..."
             placeholderTextColor="#74787C"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            style={styles.searchInput}
+            style={[styles.searchInput, isCompact && styles.searchInputCompact]}
             autoCorrect={false}
             autoCapitalize="none"
           />
           {searchQuery.length > 0 && (
             <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
-              <Ionicons name="close-circle" size={18} color="#74787C" />
+              <Ionicons
+                name="close-circle"
+                size={isCompact ? 16 : 18}
+                color="#74787C"
+              />
             </Pressable>
           )}
         </View>
 
-        <View style={styles.sortWrapper}>
-          <View style={styles.sortBtnOuter}>
-            <View style={styles.sortBtnShadow} />
-            <Pressable
-              style={({ pressed }) => [styles.sortBtn, pressed && styles.btnPressed]}
-              onPress={() => setShowSortMenu((prev) => !prev)}
-            >
-              <Text style={styles.sortBtnText}>URUTKAN: {SORT_LABELS[sortMode]}</Text>
-              <Ionicons
-                name={showSortMenu ? "chevron-up" : "chevron-down"}
-                size={15}
-                color="#111111"
-              />
-            </Pressable>
-          </View>
-
-          {showSortMenu && (
-            <View style={styles.sortDropdown}>
-              {(["skor", "az", "za"] as SortMode[]).map((mode) => {
-                const active = sortMode === mode;
-                return (
-                  <Pressable
-                    key={mode}
-                    style={[
-                      styles.sortOptionItem,
-                      active && styles.sortOptionItemActive,
-                    ]}
-                    onPress={() => {
-                      setSortMode(mode);
-                      setShowSortMenu(false);
-                    }}
-                  >
-                    <Text style={styles.sortOptionText}>{SORT_LABELS[mode]}</Text>
-                  </Pressable>
-                );
-              })}
+        <View
+          style={[
+            styles.sortWrapper,
+            isCompact && styles.sortWrapperCompact,
+          ]}
+        >
+          {isCompact && (
+            <View style={styles.sortLabelCompactRow}>
+              <Ionicons name="swap-vertical-outline" size={13} color="#4B4F53" />
+              <Text style={styles.sortLabelCompact}>URUTKAN</Text>
             </View>
           )}
+
+          <View style={styles.sortControlBox}>
+            <View
+              style={[
+                styles.sortBtnOuter,
+                isCompact && styles.sortBtnOuterCompact,
+              ]}
+            >
+              <View
+                style={[
+                  styles.sortBtnShadow,
+                  isCompact && styles.sortBtnShadowCompact,
+                ]}
+              />
+              <Pressable
+                style={({ pressed }) => [
+                  styles.sortBtn,
+                  isCompact && styles.sortBtnCompact,
+                  pressed && styles.btnPressed,
+                ]}
+                onPress={() => setShowSortMenu((prev) => !prev)}
+              >
+                <Text
+                  style={[
+                    styles.sortBtnText,
+                    isCompact && styles.sortBtnTextCompact,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {isCompact
+                    ? SORT_LABELS[sortMode]
+                    : `URUTKAN: ${SORT_LABELS[sortMode]}`}
+                </Text>
+                <Ionicons
+                  name={showSortMenu ? "chevron-up" : "chevron-down"}
+                  size={isCompact ? 13 : 15}
+                  color="#111111"
+                />
+              </Pressable>
+            </View>
+
+            {showSortMenu && (
+              <View
+                style={[
+                  styles.sortDropdown,
+                  isCompact && styles.sortDropdownCompact,
+                ]}
+              >
+                {(["az", "za"] as SortMode[]).map((mode) => {
+                  const active = sortMode === mode;
+                  return (
+                    <Pressable
+                      key={mode}
+                      style={[
+                        styles.sortOptionItem,
+                        isCompact && styles.sortOptionItemCompact,
+                        active && styles.sortOptionItemActive,
+                      ]}
+                      onPress={() => {
+                        setSortMode(mode);
+                        setShowSortMenu(false);
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.sortOptionText,
+                          isCompact && styles.sortOptionTextCompact,
+                        ]}
+                      >
+                        {SORT_LABELS[mode]}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+          </View>
         </View>
       </View>
 
@@ -194,9 +256,8 @@ export default function Index() {
 
   const [allUMKM, setAllUMKM] = useState<UMKMKulinerData[]>([]);
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
-  const [notifModalOpen, setNotifModalOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [sortMode, setSortMode] = useState<SortMode>("skor");
+  const [sortMode, setSortMode] = useState<SortMode>("az");
   const [showSortMenu, setShowSortMenu] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<KategoriKuliner>("Semua");
   const [filteredUMKM, setFilteredUMKM] = useState<UMKMKulinerData[]>([]);
@@ -250,9 +311,8 @@ export default function Index() {
     });
 
     const sorted = [...hasil].sort((a, b) => {
-      if (sortMode === "az") return a.namaUsaha.localeCompare(b.namaUsaha);
       if (sortMode === "za") return b.namaUsaha.localeCompare(a.namaUsaha);
-      return b.skorTotal - a.skorTotal;
+      return a.namaUsaha.localeCompare(b.namaUsaha);
     });
 
     setFilteredUMKM(sorted);
@@ -410,7 +470,12 @@ export default function Index() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* Sticky Top Navbar */}
       <View style={styles.navbar}>
-        <View style={styles.navbarInner}>
+        <View
+          style={[
+            styles.navbarInner,
+            !isDesktopNav && styles.navbarInnerMobile,
+          ]}
+        >
           <Pressable
             style={styles.navbarBrand}
             onPress={() => {
@@ -420,31 +485,24 @@ export default function Index() {
           >
             <Image
               source={require("@/assets/images/petarasa-logo.png")}
-              style={styles.navbarLogo}
+              style={[
+                styles.navbarLogo,
+                !isDesktopNav && styles.navbarLogoMobile,
+              ]}
               resizeMode="contain"
             />
-            <Text style={styles.navbarBrandText} numberOfLines={1}>
+            <Text
+              style={[
+                styles.navbarBrandText,
+                !isDesktopNav && styles.navbarBrandTextMobile,
+              ]}
+              numberOfLines={1}
+            >
               {isDesktopNav ? "PETARASA UMKM" : "PETARASA"}
             </Text>
           </Pressable>
 
           <View style={styles.navbarRight}>
-            <View style={styles.navActionOuter}>
-              <View style={styles.navActionShadow} />
-              <Pressable
-                style={({ pressed }) => [
-                  styles.navOutlineBtn,
-                  pressed && styles.btnPressed,
-                ]}
-                onPress={() => {
-                  setNotifModalOpen(true);
-                }}
-              >
-                <Ionicons name="notifications-outline" size={14} color="#111111" />
-                {isDesktopNav && <Text style={styles.navOutlineBtnText}>NOTIF</Text>}
-              </Pressable>
-            </View>
-
             <View style={styles.navActionOuter}>
               <View style={styles.navActionShadow} />
               <Pressable
@@ -494,6 +552,7 @@ export default function Index() {
         ListFooterComponent={<ListFooter />}
         contentContainerStyle={[
           styles.scrollContent,
+          isCompactToolbar && styles.scrollContentCompact,
           { paddingHorizontal: horizontalPadding },
         ]}
         showsVerticalScrollIndicator={false}
@@ -546,41 +605,6 @@ export default function Index() {
             </View>
           )
         }
-      />
-
-      {/* Mobile-Only Bottom Nav Bar */}
-      {!isDesktopNav && (
-        <View style={styles.bottomNavBar}>
-          <Pressable
-            style={[styles.bottomNavItem, styles.bottomNavItemActive]}
-            onPress={() => {}}
-          >
-            <Ionicons name="home" size={18} color="#111111" />
-            <Text style={[styles.bottomNavText, styles.bottomNavTextActive]}>
-              Beranda
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.bottomNavItem}
-            onPress={() => router.push("/docs/halal" as any)}
-          >
-            <Ionicons name="grid-outline" size={18} color="#74787C" />
-            <Text style={styles.bottomNavText}>SOP</Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.bottomNavItem}
-            onPress={() => router.push("/(admin)/profil-asesor")}
-          >
-            <Ionicons name="person-outline" size={18} color="#74787C" />
-            <Text style={styles.bottomNavText}>Akun</Text>
-          </Pressable>
-        </View>
-      )}
-      <PushNotificationModal
-        visible={notifModalOpen}
-        onClose={() => setNotifModalOpen(false)}
       />
     </SafeAreaView>
   );

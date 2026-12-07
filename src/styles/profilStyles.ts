@@ -28,7 +28,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 10,
     gap: 12,
   },
   navLeft: {
@@ -47,8 +47,8 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   navLogo: {
-    width: 30,
-    height: 30,
+    width: 40,
+    height: 40,
   },
   navBrandText: {
     fontSize: 14,
@@ -119,7 +119,7 @@ export const styles = StyleSheet.create({
     color: "#111111",
     letterSpacing: 1,
     textTransform: "uppercase",
-    marginBottom: 6,
+    marginBottom: 14,
   },
   sectionSubheading: {
     fontSize: 13.5,
@@ -317,9 +317,8 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#E4E6E8",
-    borderTopWidth: 2,
     borderBottomWidth: 2,
-    borderColor: "#111111",
+    borderBottomColor: "#111111",
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
@@ -718,5 +717,20 @@ export const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 0.8,
     textTransform: "uppercase",
+  },
+
+  // Footer
+  footerBox: {
+    marginTop: 28,
+    paddingTop: 16,
+    borderTopWidth: 2,
+    borderTopColor: "#111111",
+    alignItems: "center",
+  },
+  footerSubtext: {
+    fontSize: 11,
+    color: "#74787C",
+    marginTop: 4,
+    textAlign: "center",
   },
 });

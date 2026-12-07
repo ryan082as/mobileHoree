@@ -21,17 +21,16 @@ import {
   getUMKMById,
   getUlasanByGeraiId,
   isFollowingGerai,
+  replyToUlasan,
   unfollowGerai,
 } from "@/services/umkmService";
 import {
   StoreReminderIds,
   cancelStoreRemindersByGeraiId,
   getStoreReminderRecord,
-  scheduleQuickStoreStatusPreview,
   scheduleStoreOpenCloseReminders,
 } from "@/services/notificationService";
 import { useAuth } from "@/context/AuthContext";
-import { PushNotificationModal } from "@/components/PushNotificationModal";
 import { MenuPaginationBar } from "@/components/MenuPaginationBar";
 import { usePaginatedMenus } from "@/hooks/use-paginated-menus";
 import { UMKMKulinerData } from "@/types/umkm";
@@ -53,7 +52,13 @@ export default function DetailAuditScreen() {
   const [newRating, setNewRating] = useState<number>(5);
   const [newComment, setNewComment] = useState<string>("");
   const [submittingReview, setSubmittingReview] = useState<boolean>(false);
-  const [notifModalOpen, setNotifModalOpen] = useState<boolean>(false);
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState<string>("");
+  const [submittingReply, setSubmittingReply] = useState<boolean>(false);
+  const [reviewNotice, setReviewNotice] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
   const [followerCount, setFollowerCount] = useState<number>(0);
@@ -68,6 +73,7 @@ export default function DetailAuditScreen() {
   }, [toastMessage]);
 
   const activeTab = tab || "menu";
+  const isStoreOwner = Boolean(user?.id && gerai?.userId === user.id && !gerai?.isSeed);
   const {
     items: menuList,
     totalCount: totalMenuCount,
@@ -169,27 +175,14 @@ export default function DetailAuditScreen() {
     }
   };
 
-  const handleQuickStatusNotifPreview = async (status: "buka" | "tutup") => {
-    if (!gerai) return;
-    try {
-      const res = await scheduleQuickStoreStatusPreview({
-        geraiId: gerai.id,
-        namaUsaha: gerai.namaUsaha,
-        status,
-        delaySeconds: 5,
-      });
-      if (res.notificationId) {
-      }
-      setToastMessage(res.message);
-    } catch (err: any) {
-      setToastMessage(err?.message || "Gagal menjadwalkan notifikasi lokal.");
-    }
-  };
-
   const handleKirimUlasan = async () => {
     if (!gerai || !user) return;
     const cleanText = newComment.trim();
     if (!cleanText) {
+      setReviewNotice({
+        type: "error",
+        text: "Tuliskan komentar ulasan Anda terlebih dahulu.",
+      });
       if (Platform.OS !== "web") {
         Alert.alert("Perhatian", "Tuliskan komentar ulasan Anda terlebih dahulu.");
       }
@@ -197,6 +190,7 @@ export default function DetailAuditScreen() {
     }
 
     setSubmittingReview(true);
+    setReviewNotice(null);
     try {
       const reviewerName =
         user.user_metadata?.nama_lengkap ||
@@ -215,10 +209,69 @@ export default function DetailAuditScreen() {
       setUlasanList((prev) => [created, ...prev]);
       setNewComment("");
       setNewRating(5);
+      setReviewNotice({
+        type: "success",
+        text: "Ulasan Anda berhasil dikirim.",
+      });
     } catch (err: any) {
-      Alert.alert("Gagal Mengirim", err?.message || "Tidak dapat menyimpan ulasan.");
+      const msg = err?.message || "Tidak dapat menyimpan ulasan.";
+      setReviewNotice({ type: "error", text: msg });
+      if (Platform.OS !== "web") {
+        Alert.alert("Gagal Mengirim", msg);
+      }
     } finally {
       setSubmittingReview(false);
+    }
+  };
+
+  const handleKirimBalasan = async (reviewId: string) => {
+    if (!gerai || !user) return;
+    const cleanReply = replyText.trim();
+    if (!cleanReply) {
+      setReviewNotice({
+        type: "error",
+        text: "Tuliskan isi balasan pesan terlebih dahulu.",
+      });
+      if (Platform.OS !== "web") {
+        Alert.alert("Perhatian", "Tuliskan isi balasan pesan terlebih dahulu.");
+      }
+      return;
+    }
+
+    setSubmittingReply(true);
+    setReviewNotice(null);
+    try {
+      const senderName = isStoreOwner
+        ? gerai.namaUsaha
+        : user.user_metadata?.nama_lengkap ||
+          user.email?.split("@")[0] ||
+          "Pengguna petaRasa";
+
+      const updatedReview = await replyToUlasan({
+        reviewId,
+        pengirimEmail: user.email || "user@petarasa.id",
+        pengirimNama: senderName,
+        teksPesan: cleanReply,
+        role: isStoreOwner ? "pemilik_gerai" : "konsumen",
+      });
+
+      setUlasanList((prev) =>
+        prev.map((item) => (item.id === reviewId ? updatedReview : item))
+      );
+      setReplyText("");
+      setReplyingToId(null);
+      setReviewNotice({
+        type: "success",
+        text: "Balasan pesan berhasil dikirim.",
+      });
+    } catch (err: any) {
+      const msg = err?.message || "Tidak dapat mengirim balasan pesan.";
+      setReviewNotice({ type: "error", text: msg });
+      if (Platform.OS !== "web") {
+        Alert.alert("Gagal Membalas", msg);
+      }
+    } finally {
+      setSubmittingReply(false);
     }
   };
 
@@ -276,23 +329,6 @@ export default function DetailAuditScreen() {
               </View>
             )}
           </View>
-
-          {gerai && (
-            <View style={[styles.navRight, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
-              <View style={styles.shadowBtnOuter}>
-                <View style={styles.shadowBtnBackdrop} />
-                <Pressable
-                  style={({ pressed }) => [styles.navNotifBtn, pressed && styles.btnPressed]}
-                  onPress={() => {
-                    setNotifModalOpen(true);
-                  }}
-                >
-                  <Ionicons name="notifications-outline" size={14} color="#111111" />
-                  {!isCompact && <Text style={styles.btnText}>NOTIF</Text>}
-                </Pressable>
-              </View>
-            </View>
-          )}
         </View>
       </View>
 
@@ -439,26 +475,6 @@ export default function DetailAuditScreen() {
                       </Pressable>
                     </View>
                   </View>
-
-                  {isFollowing && (
-                    <View style={styles.quickTestRow}>
-                      <Pressable
-                        style={styles.quickTestBtn}
-                        onPress={() => handleQuickStatusNotifPreview("buka")}
-                      >
-                        <Ionicons name="sunny-outline" size={13} color="#166534" />
-                        <Text style={styles.quickTestText}>TES NOTIF BUKA (5 DTK)</Text>
-                      </Pressable>
-
-                      <Pressable
-                        style={styles.quickTestBtn}
-                        onPress={() => handleQuickStatusNotifPreview("tutup")}
-                      >
-                        <Ionicons name="moon-outline" size={13} color="#991B1B" />
-                        <Text style={styles.quickTestText}>TES NOTIF TUTUP (5 DTK)</Text>
-                      </Pressable>
-                    </View>
-                  )}
                 </View>
             </View>
           </View>
@@ -674,6 +690,38 @@ export default function DetailAuditScreen() {
                       </View>
                     </View>
 
+                    {reviewNotice && (
+                      <View
+                        style={[
+                          styles.reviewNoticeBanner,
+                          reviewNotice.type === "error"
+                            ? styles.reviewNoticeError
+                            : styles.reviewNoticeSuccess,
+                        ]}
+                      >
+                        <Ionicons
+                          name={
+                            reviewNotice.type === "error"
+                              ? "alert-circle-outline"
+                              : "checkmark-circle-outline"
+                          }
+                          size={15}
+                          color={reviewNotice.type === "error" ? "#991B1B" : "#166534"}
+                        />
+                        <Text
+                          style={[
+                            styles.reviewNoticeText,
+                            reviewNotice.type === "error" && styles.reviewNoticeTextError,
+                          ]}
+                        >
+                          {reviewNotice.text}
+                        </Text>
+                        <Pressable onPress={() => setReviewNotice(null)} hitSlop={6}>
+                          <Ionicons name="close" size={14} color="#111111" />
+                        </Pressable>
+                      </View>
+                    )}
+
                     {/* Review List */}
                     {ulasanList.length === 0 ? (
                       <View style={styles.emptyBox}>
@@ -681,7 +729,10 @@ export default function DetailAuditScreen() {
                         <Text style={styles.emptyText}>BELUM ADA ULASAN UNTUK GERAI INI.</Text>
                       </View>
                     ) : (
-                      ulasanList.map((rev) => (
+                      ulasanList.map((rev) => {
+                        const isReplyingHere = replyingToId === rev.id;
+                        const replies = rev.threadBalasan || [];
+                        return (
                           <View key={rev.id} style={styles.reviewCardItem}>
                             <View style={styles.reviewHeader}>
                               <View style={styles.reviewerAvatar}>
@@ -696,39 +747,134 @@ export default function DetailAuditScreen() {
                                   <Text style={styles.reviewDate}>• {rev.tanggalUlasan}</Text>
                                 </View>
                               </View>
+                              {user && (
+                                <View style={styles.ownerActionsRow}>
+                                  <Pressable
+                                    style={styles.replyTriggerBtn}
+                                    onPress={() => {
+                                      if (isReplyingHere) {
+                                        setReplyingToId(null);
+                                        setReplyText("");
+                                      } else {
+                                        setReplyingToId(rev.id);
+                                        setReplyText("");
+                                        setReviewNotice(null);
+                                      }
+                                    }}
+                                  >
+                                    <Ionicons
+                                      name="chatbubble-ellipses-outline"
+                                      size={13}
+                                      color="#111111"
+                                    />
+                                    <Text style={styles.replyTriggerText}>BALAS</Text>
+                                  </Pressable>
+                                </View>
+                              )}
                             </View>
 
                             <Text style={styles.reviewContent}>{rev.isiUlasan}</Text>
 
-                            {rev.threadBalasan && rev.threadBalasan.length > 0 && (
+                            {replies.length > 0 && (
                               <View style={styles.replyBox}>
-                                {rev.threadBalasan.map((reply) => (
-                                  <View key={reply.id} style={styles.replyItem}>
-                                    <View style={styles.replyHeader}>
-                                      <Ionicons name="storefront" size={12} color="#111111" />
-                                      <Text style={styles.replySender}>{reply.pengirimNama}</Text>
+                                {replies.map((reply, idx) => {
+                                  const isOwnerReply = reply.role === "pemilik_gerai";
+                                  return (
+                                    <View
+                                      key={reply.id}
+                                      style={[
+                                        styles.replyItem,
+                                        idx > 0 && styles.replyItemDivider,
+                                      ]}
+                                    >
+                                      <View style={styles.replyHeader}>
+                                        <Ionicons
+                                          name={isOwnerReply ? "storefront" : "person"}
+                                          size={12}
+                                          color="#111111"
+                                        />
+                                        <Text style={styles.replySender}>{reply.pengirimNama}</Text>
+                                        <View
+                                          style={[
+                                            styles.replyRoleBadge,
+                                            !isOwnerReply && styles.replyRoleBadgeCustomer,
+                                          ]}
+                                        >
+                                          <Text style={styles.replyRoleBadgeText}>
+                                            {isOwnerReply ? "PEMILIK" : "PELANGGAN"}
+                                          </Text>
+                                        </View>
+                                      </View>
+                                      <Text style={styles.replyText}>{reply.teksPesan}</Text>
+                                      {reply.waktuKirim ? (
+                                        <Text style={styles.replyTime}>{reply.waktuKirim}</Text>
+                                      ) : null}
                                     </View>
-                                    <Text style={styles.replyText}>{reply.teksPesan}</Text>
-                                    <Text style={styles.replyTime}>{reply.waktuKirim}</Text>
-                                  </View>
-                                ))}
+                                  );
+                                })}
+                              </View>
+                            )}
+
+                            {isReplyingHere && (
+                              <View style={styles.inlineReplyForm}>
+                                <Text style={styles.inlineReplyLabel}>
+                                  {isStoreOwner
+                                    ? `BALAS SEBAGAI ${gerai.namaUsaha}`
+                                    : "TULIS BALASAN PESAN"}
+                                </Text>
+                                <TextInput
+                                  style={styles.inlineReplyInput}
+                                  placeholder="Tulis balasan Anda di sini..."
+                                  placeholderTextColor="#74787C"
+                                  value={replyText}
+                                  onChangeText={setReplyText}
+                                  multiline
+                                />
+                                <View style={styles.inlineReplyActions}>
+                                  <Pressable
+                                    style={styles.outlineBtn}
+                                    onPress={() => {
+                                      setReplyingToId(null);
+                                      setReplyText("");
+                                    }}
+                                  >
+                                    <Text style={styles.btnText}>BATAL</Text>
+                                  </Pressable>
+                                  <Pressable
+                                    style={[
+                                      styles.primaryBtn,
+                                      submittingReply && { opacity: 0.65 },
+                                    ]}
+                                    onPress={() => handleKirimBalasan(rev.id)}
+                                    disabled={submittingReply}
+                                  >
+                                    {submittingReply ? (
+                                      <ActivityIndicator size="small" color="#111111" />
+                                    ) : (
+                                      <Text style={styles.btnText}>KIRIM BALASAN</Text>
+                                    )}
+                                  </Pressable>
+                                </View>
                               </View>
                             )}
                           </View>
-                      ))
+                        );
+                      })
                     )}
                   </View>
                 </>
               )}
             </View>
           </View>
+
+          {/* Footer */}
+          <View style={styles.footerBox}>
+            <Text style={styles.footerSubtext}>
+              © 2026 PetaRasa UMKM • Kebijakan Privasi • Syarat Ketentuan
+            </Text>
+          </View>
         </ScrollView>
       )}
-
-      <PushNotificationModal
-        visible={notifModalOpen}
-        onClose={() => setNotifModalOpen(false)}
-      />
     </SafeAreaView>
   );
 }
