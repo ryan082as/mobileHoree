@@ -244,11 +244,6 @@ export default function ProfilAsesorScreen() {
               <View style={styles.profileInfoCol}>
                 <View style={styles.profileNameRow}>
                   <Text style={styles.profileName}>{namaLengkap}</Text>
-                  <View style={styles.profileTierBadge}>
-                    <Text style={styles.profileTierBadgeText}>
-                      {isStoreOwner ? "MITRA UMKM" : "LEVEL V5"}
-                    </Text>
-                  </View>
                 </View>
 
                 <Text style={styles.profileRoleLine}>

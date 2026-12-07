@@ -341,10 +341,6 @@ export default function Index() {
                     {item.namaUsaha}
                   </Text>
                 </View>
-
-                <Text style={styles.cardDescription} numberOfLines={2}>
-                  {item.lokasiKota}
-                </Text>
               </View>
 
               {/* Rating & Bintang */}
@@ -371,7 +367,6 @@ export default function Index() {
                       {starRating}
                     </Text>
                   </View>
-                  <Text style={styles.progressMetaText}>RATING / 5.0</Text>
                 </View>
               </View>
 
@@ -382,16 +377,6 @@ export default function Index() {
                     {item.kategori}
                   </Text>
                 </View>
-                <View style={styles.metaTag}>
-                  <Text style={styles.metaTagText} numberOfLines={1}>
-                    {item.namaPemilik}
-                  </Text>
-                </View>
-                {item.sertifikatHalal && (
-                  <View style={styles.metaTagHalal}>
-                    <Text style={styles.metaTagHalalText}>HALAL</Text>
-                  </View>
-                )}
                 {followedIds.has(item.id) && (
                   <View style={styles.metaTagFollowed}>
                     <Ionicons name="notifications" size={10} color="#111111" />

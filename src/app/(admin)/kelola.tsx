@@ -101,8 +101,6 @@ function StoreManageCard({
 
   return (
     <View>
-      <Text style={styles.sectionHeading}>PROFIL TOKO SAYA</Text>
-
       <View style={styles.cardOuter}>
         <View style={styles.cardShadowBackdrop} />
         <View style={styles.card}>
@@ -282,11 +280,7 @@ function StoreManageCard({
         </View>
       </View>
 
-      <Text style={styles.sectionHeading}>DAFTAR MENU GERAI</Text>
-      <Text style={styles.sectionSubheading}>
-        Kelola daftar menu aktif, cari item secara instan, atau tambah menu baru (pengikut akan
-        menerima notifikasi otomatis).
-      </Text>
+      <Text style={[styles.sectionHeading, { marginBottom: 14 }]}>DAFTAR MENU</Text>
 
       <View style={styles.cardOuter}>
         <View style={styles.cardShadowBackdrop} />

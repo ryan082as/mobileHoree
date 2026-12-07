@@ -350,9 +350,6 @@ export default function DetailAuditScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* SECTION 1: PROFIL GERAI UMKM (Matches INSTRUKTUR Card in reference) */}
-          <Text style={styles.sectionHeading}>PROFIL GERAI UMKM</Text>
-
           <View style={styles.cardOuter}>
             <View style={styles.cardShadowBackdrop} />
             <View style={styles.card}>
@@ -377,10 +374,6 @@ export default function DetailAuditScreen() {
                     isCompact && styles.profileBodyCompact,
                   ]}
                 >
-                  <View style={styles.avatarCircle}>
-                    <Ionicons name="storefront" size={28} color="#111111" />
-                  </View>
-
                   <View style={styles.profileInfoCol}>
                     <View style={styles.titleRow}>
                       <Text style={styles.storeTitle}>{gerai.namaUsaha}</Text>
@@ -420,21 +413,6 @@ export default function DetailAuditScreen() {
 
               <View style={styles.followPanel}>
                   <View style={styles.followPanelTop}>
-                    <View style={styles.followPanelInfo}>
-                      <Text style={styles.followPanelTitle}>
-                        {isFollowing
-                          ? "NOTIFIKASI GERAI BUKA, TUTUP & MENU BARU AKTIF"
-                          : "IKUTI GERAI INI UNTUK NOTIFIKASI BUKA / TUTUP"}
-                      </Text>
-                      <Text style={styles.followPanelSub}>
-                        {isFollowing
-                          ? reminderRecord
-                            ? `Jadwal pengingat lokal harian: Buka ${reminderRecord.jamBuka} & Tutup ${reminderRecord.jamTutup} (+ push real-time dari pemilik).`
-                            : `Anda mengikuti ${gerai.namaUsaha}. Anda akan mendapat notifikasi saat gerai buka, tutup, atau merilis menu baru.`
-                          : `Dapatkan notifikasi terjadwal jam buka (${gerai.jamBuka}), jam tutup (${gerai.jamTutup}), serta info menu baru.`}
-                      </Text>
-                    </View>
-
                     <View style={styles.shadowBtnOuter}>
                       <View style={styles.shadowBtnBackdrop} />
                       <Pressable
@@ -575,7 +553,6 @@ export default function DetailAuditScreen() {
                   />
 
                   <View style={styles.tableColHeader}>
-                    <Text style={[styles.colHeaderText, styles.colIndex]}>#</Text>
                     <Text style={[styles.colHeaderText, styles.colName]}>NAMA MENU</Text>
                     {!isCompact && (
                       <Text style={[styles.colHeaderText, styles.colStatus]}>LABEL</Text>
@@ -597,7 +574,6 @@ export default function DetailAuditScreen() {
                     </View>
                   ) : (
                     menuList.map((item, index) => {
-                      const rowNum = menuPage * menuPageSize + index + 1;
                       const isLast = index === menuList.length - 1;
                       return (
                         <View
@@ -607,14 +583,6 @@ export default function DetailAuditScreen() {
                             isLast && activeTab === "menu" && styles.tableRowLast,
                           ]}
                         >
-                          <View style={styles.colIndex}>
-                            <View style={styles.rankSquare}>
-                              <Text style={styles.rankSquareText}>
-                                {rowNum.toLocaleString("id-ID")}
-                              </Text>
-                            </View>
-                          </View>
-
                           <View style={styles.colName}>
                             <Text style={styles.menuName}>{item.nama}</Text>
                             {item.deskripsi ? (
