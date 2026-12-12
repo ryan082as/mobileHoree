@@ -257,23 +257,6 @@ WITH CHECK (
   )
 );
 
-CREATE POLICY "Pengguna login membalas thread ulasan gerai publik"
-ON ulasan_kuliner FOR UPDATE
-USING (
-  auth.uid() IS NOT NULL AND
-  EXISTS (
-    SELECT 1 FROM umkm_gerai g
-    WHERE g.id = gerai_id AND g.is_public = true
-  )
-)
-WITH CHECK (
-  auth.uid() IS NOT NULL AND
-  EXISTS (
-    SELECT 1 FROM umkm_gerai g
-    WHERE g.id = gerai_id AND g.is_public = true
-  )
-);
-
 CREATE POLICY "Pemilik UMKM menghapus ulasan gerainya"
 ON ulasan_kuliner FOR DELETE
 USING (

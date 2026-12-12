@@ -72,7 +72,7 @@ export default function DetailAuditScreen() {
     return () => clearTimeout(timer);
   }, [toastMessage]);
 
-  const activeTab = tab || "menu";
+  const activeTab = tab === "ulasan" ? "ulasan" : "menu";
   const isStoreOwner = Boolean(user?.id && gerai?.userId === user.id && !gerai?.isSeed);
   const {
     items: menuList,
@@ -225,7 +225,7 @@ export default function DetailAuditScreen() {
   };
 
   const handleKirimBalasan = async (reviewId: string) => {
-    if (!gerai || !user) return;
+    if (!gerai || !user || !isStoreOwner) return;
     const cleanReply = replyText.trim();
     if (!cleanReply) {
       setReviewNotice({
@@ -241,18 +241,12 @@ export default function DetailAuditScreen() {
     setSubmittingReply(true);
     setReviewNotice(null);
     try {
-      const senderName = isStoreOwner
-        ? gerai.namaUsaha
-        : user.user_metadata?.nama_lengkap ||
-          user.email?.split("@")[0] ||
-          "Pengguna petaRasa";
-
       const updatedReview = await replyToUlasan({
         reviewId,
-        pengirimEmail: user.email || "user@petarasa.id",
-        pengirimNama: senderName,
+        pengirimEmail: user.email || "owner@petarasa.id",
+        pengirimNama: gerai.namaUsaha,
         teksPesan: cleanReply,
-        role: isStoreOwner ? "pemilik_gerai" : "konsumen",
+        role: "pemilik_gerai",
       });
 
       setUlasanList((prev) =>
@@ -295,9 +289,7 @@ export default function DetailAuditScreen() {
   const activeHeaderTitle =
     activeTab === "menu"
       ? `MENU POPULER (${totalMenuCount.toLocaleString("id-ID")})`
-      : activeTab === "ulasan"
-      ? `ULASAN PENGGUNA (${ulasanList.length})`
-      : `MENU & ULASAN LENGKAP`;
+      : `ULASAN PENGGUNA (${ulasanList.length})`;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -488,7 +480,7 @@ export default function DetailAuditScreen() {
           <View style={styles.cardOuter}>
             <View style={styles.cardShadowBackdrop} />
             <View style={styles.card}>
-              {/* Header + 3-Segment Switcher (MENU | ULASAN | SEMUA) */}
+              {/* Header + 2-Segment Switcher (MENU | ULASAN) */}
               <View style={styles.tableCardHeader}>
                 <View>
                   <Text style={styles.tableCardTitle}>{activeHeaderTitle}</Text>
@@ -519,7 +511,6 @@ export default function DetailAuditScreen() {
                   <Pressable
                     style={[
                       styles.segmentBtn,
-                      styles.segmentBtnDivider,
                       activeTab === "ulasan" && styles.segmentBtnActive,
                     ]}
                     onPress={() => gantiTab("ulasan")}
@@ -533,28 +524,11 @@ export default function DetailAuditScreen() {
                       ULASAN
                     </Text>
                   </Pressable>
-
-                  <Pressable
-                    style={[
-                      styles.segmentBtn,
-                      activeTab === "semua" && styles.segmentBtnActive,
-                    ]}
-                    onPress={() => gantiTab("semua")}
-                  >
-                    <Text
-                      style={[
-                        styles.segmentBtnText,
-                        activeTab === "semua" && styles.segmentBtnTextActive,
-                      ]}
-                    >
-                      SEMUA
-                    </Text>
-                  </Pressable>
                 </View>
               </View>
 
               {/* MENU SECTION */}
-              {(activeTab === "menu" || activeTab === "semua") && (
+              {activeTab === "menu" && (
                 <>
                   <MenuPaginationBar
                     variant="brutalist"
@@ -596,7 +570,7 @@ export default function DetailAuditScreen() {
                           key={item.id}
                           style={[
                             styles.tableRow,
-                            isLast && activeTab === "menu" && styles.tableRowLast,
+                            isLast && styles.tableRowLast,
                           ]}
                         >
                           <View style={styles.colName}>
@@ -633,7 +607,7 @@ export default function DetailAuditScreen() {
               )}
 
               {/* ULASAN SECTION */}
-              {(activeTab === "ulasan" || activeTab === "semua") && (
+              {activeTab === "ulasan" && (
                 <>
                   <View style={styles.tableColHeader}>
                     <Text style={[styles.colHeaderText, { flex: 1 }]}>
@@ -747,7 +721,7 @@ export default function DetailAuditScreen() {
                                   <Text style={styles.reviewDate}>• {rev.tanggalUlasan}</Text>
                                 </View>
                               </View>
-                              {user && (
+                              {isStoreOwner && (
                                 <View style={styles.ownerActionsRow}>
                                   <Pressable
                                     style={styles.replyTriggerBtn}
@@ -777,50 +751,60 @@ export default function DetailAuditScreen() {
 
                             {replies.length > 0 && (
                               <View style={styles.replyBox}>
-                                {replies.map((reply, idx) => {
-                                  const isOwnerReply = reply.role === "pemilik_gerai";
-                                  return (
-                                    <View
-                                      key={reply.id}
-                                      style={[
-                                        styles.replyItem,
-                                        idx > 0 && styles.replyItemDivider,
-                                      ]}
-                                    >
-                                      <View style={styles.replyHeader}>
-                                        <Ionicons
-                                          name={isOwnerReply ? "storefront" : "person"}
-                                          size={12}
-                                          color="#111111"
-                                        />
-                                        <Text style={styles.replySender}>{reply.pengirimNama}</Text>
-                                        <View
-                                          style={[
-                                            styles.replyRoleBadge,
-                                            !isOwnerReply && styles.replyRoleBadgeCustomer,
-                                          ]}
-                                        >
-                                          <Text style={styles.replyRoleBadgeText}>
-                                            {isOwnerReply ? "PEMILIK" : "PELANGGAN"}
+                                <Text style={styles.replyCountHeader}>
+                                  RIWAYAT BALASAN ({replies.length} PESAN)
+                                </Text>
+                                <ScrollView
+                                  style={styles.replyScrollList}
+                                  contentContainerStyle={styles.replyScrollContent}
+                                  nestedScrollEnabled={true}
+                                  showsVerticalScrollIndicator={true}
+                                >
+                                  {replies.map((reply, idx) => {
+                                    const isOwnerReply = reply.role === "pemilik_gerai";
+                                    return (
+                                      <View
+                                        key={reply.id}
+                                        style={[
+                                          styles.replyItem,
+                                          idx > 0 && styles.replyItemDivider,
+                                        ]}
+                                      >
+                                        <View style={styles.replyHeader}>
+                                          <Ionicons
+                                            name={isOwnerReply ? "storefront" : "person"}
+                                            size={12}
+                                            color="#111111"
+                                          />
+                                          <Text style={styles.replySender}>
+                                            {reply.pengirimNama}
                                           </Text>
+                                          <View
+                                            style={[
+                                              styles.replyRoleBadge,
+                                              !isOwnerReply && styles.replyRoleBadgeCustomer,
+                                            ]}
+                                          >
+                                            <Text style={styles.replyRoleBadgeText}>
+                                              {isOwnerReply ? "PEMILIK" : "PELANGGAN"}
+                                            </Text>
+                                          </View>
                                         </View>
+                                        <Text style={styles.replyText}>{reply.teksPesan}</Text>
+                                        {reply.waktuKirim ? (
+                                          <Text style={styles.replyTime}>{reply.waktuKirim}</Text>
+                                        ) : null}
                                       </View>
-                                      <Text style={styles.replyText}>{reply.teksPesan}</Text>
-                                      {reply.waktuKirim ? (
-                                        <Text style={styles.replyTime}>{reply.waktuKirim}</Text>
-                                      ) : null}
-                                    </View>
-                                  );
-                                })}
+                                    );
+                                  })}
+                                </ScrollView>
                               </View>
                             )}
 
-                            {isReplyingHere && (
+                            {isStoreOwner && isReplyingHere && (
                               <View style={styles.inlineReplyForm}>
                                 <Text style={styles.inlineReplyLabel}>
-                                  {isStoreOwner
-                                    ? `BALAS SEBAGAI ${gerai.namaUsaha}`
-                                    : "TULIS BALASAN PESAN"}
+                                  {`BALAS SEBAGAI ${gerai.namaUsaha}`}
                                 </Text>
                                 <TextInput
                                   style={styles.inlineReplyInput}

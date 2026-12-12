@@ -19,16 +19,6 @@ import { getUMKMMilikUser } from "@/services/umkmService";
 import { UMKMKulinerData } from "@/types/umkm";
 import { styles } from "@/styles/profilStyles";
 
-interface TableRowItem {
-  id: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  description: string;
-  actionLabel: string;
-  danger?: boolean;
-  onPress: () => void;
-}
-
 const BARCODE_PATTERN = [
   3, 1, 2, 4, 1, 3, 1, 2, 4, 2, 1, 3, 2, 1, 4, 1, 2, 3, 1, 4, 2, 1, 3, 2, 4,
   1, 2, 1, 3, 4, 2, 1, 3, 1, 2, 4, 1, 3, 2, 1, 4, 2, 1, 3, 2, 1, 4,
@@ -94,35 +84,6 @@ export default function ProfilAsesorScreen() {
       },
     ]);
   };
-
-  const layananRows: TableRowItem[] = [
-    ...(isStoreOwner
-      ? [
-          {
-            id: "edit-menu",
-            icon: "create-outline" as keyof typeof Ionicons.glyphMap,
-            title: "Kelola & Edit Menu",
-            description: "Tambah, ubah, atau perbarui daftar menu populer gerai Anda.",
-            actionLabel: "KELOLA",
-            onPress: () => router.push("/(admin)/kelola"),
-          },
-        ]
-      : []),
-    {
-      id: "bantuan",
-      icon: "headset-outline",
-      title: "Pusat Bantuan Admin",
-      description: "Hubungi admin@petarasa.id untuk sinkronisasi akun atau pendaftaran gerai.",
-      actionLabel: "KONTAK",
-      onPress: () =>
-        Alert.alert(
-          "Hubungi Admin",
-          "Email: admin@petarasa.id\nWhatsApp: +62 812-3456-7890\nLaboratorium Informatika UMM"
-        ),
-    },
-  ];
-
-  const activeRows = layananRows;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -197,110 +158,6 @@ export default function ProfilAsesorScreen() {
                 </Text>
               </View>
             </View>
-          </View>
-        </View>
-
-        {/* SECTION 2: AKTIVITAS & LAYANAN AKUN */}
-        <Text style={styles.sectionHeading}>AKTIVITAS & LAYANAN AKUN</Text>
-
-        <View style={styles.cardOuter}>
-          <View style={styles.cardShadowBackdrop} />
-          <View style={styles.card}>
-            {/* Table Column Headers */}
-            <View style={styles.tableColHeader}>
-              <Text style={[styles.colHeaderText, styles.colIndex]}>#</Text>
-              <Text style={[styles.colHeaderText, styles.colName]}>MENU / FITUR</Text>
-              {!isCompact && (
-                <Text style={[styles.colHeaderText, styles.colDesc]}>KETERANGAN</Text>
-              )}
-              <View style={styles.colAction}>
-                <Text style={styles.colHeaderText}>AKSI</Text>
-              </View>
-            </View>
-
-            {/* Table Rows */}
-            {activeRows.map((row, idx) => {
-              const isLast = idx === activeRows.length - 1;
-              return (
-                <Pressable
-                  key={row.id}
-                  style={[styles.tableRow, isLast && styles.tableRowLast]}
-                  onPress={row.onPress}
-                >
-                  <View style={styles.colIndex}>
-                    <View
-                      style={[
-                        styles.rankSquare,
-                        row.danger && styles.rankSquareDanger,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.rankSquareText,
-                          row.danger && styles.rankSquareTextDanger,
-                        ]}
-                      >
-                        {idx + 1}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.colName}>
-                    <View style={styles.rowTitleGroup}>
-                      <Ionicons
-                        name={row.icon}
-                        size={16}
-                        color={row.danger ? "#991B1B" : "#111111"}
-                      />
-                      <Text
-                        style={[
-                          styles.rowTitleText,
-                          row.danger && styles.rowTitleDanger,
-                        ]}
-                      >
-                        {row.title}
-                      </Text>
-                    </View>
-                    {isCompact && (
-                      <Text style={styles.rowDescMobile} numberOfLines={2}>
-                        {row.description}
-                      </Text>
-                    )}
-                  </View>
-
-                  {!isCompact && (
-                    <View style={styles.colDesc}>
-                      <Text style={styles.rowDescText} numberOfLines={2}>
-                        {row.description}
-                      </Text>
-                    </View>
-                  )}
-
-                  <View style={styles.colAction}>
-                    <View
-                      style={[
-                        styles.rowActionBtn,
-                        row.danger && styles.rowActionBtnDanger,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.rowActionText,
-                          row.danger && styles.rowActionTextDanger,
-                        ]}
-                      >
-                        {row.actionLabel}
-                      </Text>
-                      <Ionicons
-                        name="arrow-forward"
-                        size={12}
-                        color={row.danger ? "#991B1B" : "#111111"}
-                      />
-                    </View>
-                  </View>
-                </Pressable>
-              );
-            })}
           </View>
         </View>
 

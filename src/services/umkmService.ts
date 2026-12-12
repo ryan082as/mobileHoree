@@ -433,9 +433,17 @@ export async function replyToUlasan(input: ReplyUlasanInput): Promise<UlasanKuli
     throw new Error("Teks balasan tidak boleh kosong.");
   }
 
+  const {
+    data: { user: authUser },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !authUser) {
+    throw new Error("Hanya pemilik toko yang dapat membalas ulasan.");
+  }
+
   const { data: existing, error: fetchError } = await supabase
     .from("ulasan_kuliner")
-    .select("thread_balasan")
+    .select("gerai_id, thread_balasan")
     .eq("id", input.reviewId)
     .single();
 
@@ -443,16 +451,27 @@ export async function replyToUlasan(input: ReplyUlasanInput): Promise<UlasanKuli
     throw formatSupabaseError(fetchError, "Ulasan tidak ditemukan.");
   }
 
+  const { data: ownedStore, error: ownerError } = await supabase
+    .from("umkm_gerai")
+    .select("id")
+    .eq("id", existing.gerai_id)
+    .eq("user_id", authUser.id)
+    .eq("is_seed", false)
+    .maybeSingle();
+
+  if (ownerError || !ownedStore) {
+    throw new Error("Hanya pemilik toko yang dapat membalas ulasan.");
+  }
+
   const currentThread: PesanThread[] = Array.isArray(existing.thread_balasan)
     ? existing.thread_balasan
     : [];
 
-  const replyRole = input.role ?? "pemilik_gerai";
   const newReply: PesanThread = {
-    id: `reply-${Date.now()}`,
+    id: `reply-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     pengirimEmail: input.pengirimEmail,
     pengirimNama: input.pengirimNama,
-    role: replyRole,
+    role: "pemilik_gerai",
     teksPesan: cleanReply,
     waktuKirim: new Date().toLocaleString("id-ID", {
       year: "numeric",
@@ -476,9 +495,7 @@ export async function replyToUlasan(input: ReplyUlasanInput): Promise<UlasanKuli
 
   if (!data) {
     throw new Error(
-      replyRole === "konsumen"
-        ? "Balasan pelanggan belum diizinkan oleh RLS Supabase. Jalankan policy UPDATE ulasan terbaru dari 001_create_tables_and_rls.sql di Supabase SQL Editor."
-        : "Gagal mengirim balasan ulasan. Pastikan Anda login dengan akun pemilik gerai ini."
+      "Gagal mengirim balasan ulasan. Pastikan Anda login dengan akun pemilik gerai ini."
     );
   }
 
@@ -507,6 +524,40 @@ export async function addMenuToUMKM(
 
   if (error || !data) {
     throw formatSupabaseError(error, "Gagal menambahkan menu ke toko Anda.");
+  }
+
+  return mapMenuRow(data);
+}
+
+export interface UpdateMenuInput {
+  nama: string;
+  deskripsi: string;
+  harga: number;
+  isFavorit?: boolean;
+}
+
+export async function updateMenuInUMKM(
+  menuId: string,
+  menu: UpdateMenuInput
+): Promise<MenuPopulerItem> {
+  const payload: Record<string, any> = {
+    nama: menu.nama.trim(),
+    deskripsi: menu.deskripsi.trim() || "Menu pilihan dari gerai UMKM.",
+    harga: Number(menu.harga) || 15000,
+  };
+  if (menu.isFavorit !== undefined) {
+    payload.is_favorit = Boolean(menu.isFavorit);
+  }
+
+  const { data, error } = await supabase
+    .from("menu_populer")
+    .update(payload)
+    .eq("id", menuId)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw formatSupabaseError(error, "Gagal memperbarui menu pada toko Anda.");
   }
 
   return mapMenuRow(data);

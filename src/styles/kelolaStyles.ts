@@ -428,8 +428,17 @@ export const styles = StyleSheet.create({
     paddingRight: 10,
   },
   colAction: {
-    width: 96,
+    width: 176,
     alignItems: "flex-end",
+  },
+  colActionCompact: {
+    width: 146,
+  },
+  actionBtnRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 6,
   },
 
   // Table Row
@@ -478,6 +487,23 @@ export const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#111111",
   },
+  editBtn: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1.5,
+    borderColor: "#111111",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  editBtnText: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#111111",
+    letterSpacing: 0.5,
+  },
   deleteBtn: {
     backgroundColor: "#FEE2E2",
     borderWidth: 1.5,
@@ -487,6 +513,10 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
+  },
+  actionBtnCompact: {
+    paddingHorizontal: 7,
+    gap: 4,
   },
   deleteBtnText: {
     fontFamily: MONO_FONT,
@@ -754,6 +784,13 @@ export const styles = StyleSheet.create({
     borderLeftColor: "#52B79B",
     gap: 6,
   },
+  replyThreadScroll: {
+    maxHeight: 260,
+  },
+  replyThreadScrollContent: {
+    gap: 6,
+    paddingRight: 4,
+  },
   replyCountLabel: {
     fontFamily: MONO_FONT,
     fontSize: 9.5,
@@ -835,7 +872,8 @@ export const styles = StyleSheet.create({
     borderColor: "#111111",
     paddingHorizontal: 10,
     paddingVertical: 8,
-    minHeight: 64,
+    minHeight: 84,
+    maxHeight: 160,
     textAlignVertical: "top",
     fontSize: 13,
     color: "#111111",

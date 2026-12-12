@@ -697,6 +697,21 @@ export const styles = StyleSheet.create({
     padding: 10,
     gap: 8,
   },
+  replyCountHeader: {
+    fontFamily: MONO_FONT,
+    fontSize: 9.5,
+    fontWeight: "800",
+    color: "#1E5647",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+  },
+  replyScrollList: {
+    maxHeight: 280,
+  },
+  replyScrollContent: {
+    gap: 8,
+    paddingRight: 4,
+  },
   replyItem: {
     marginTop: 2,
   },

@@ -24,6 +24,7 @@ import {
   getUMKMMilikUser,
   getUlasanByGeraiId,
   replyToUlasan,
+  updateMenuInUMKM,
   updateUMKMOpenStatus,
 } from "@/services/umkmService";
 import {
@@ -34,7 +35,7 @@ import { useAuth } from "@/context/AuthContext";
 import { EditTokoModal } from "@/components/EditTokoModal";
 import { MenuPaginationBar } from "@/components/MenuPaginationBar";
 import { usePaginatedMenus } from "@/hooks/use-paginated-menus";
-import { UMKMKulinerData } from "@/types/umkm";
+import { MenuPopulerItem, UMKMKulinerData } from "@/types/umkm";
 import { UlasanKuliner } from "@/types/ulasan";
 import { styles } from "@/styles/kelolaStyles";
 
@@ -51,6 +52,7 @@ interface StoreManageCardProps {
   onPressEdit: () => void;
   onPressUlasan: () => void;
   onPressAddMenu: () => void;
+  onEditMenu: (menu: MenuPopulerItem) => void;
   onDeleteMenu: (menuId: string, menuName: string) => void;
 }
 
@@ -65,6 +67,7 @@ function StoreManageCard({
   onPressEdit,
   onPressUlasan,
   onPressAddMenu,
+  onEditMenu,
   onDeleteMenu,
 }: StoreManageCardProps) {
   const [sortTab, setSortTab] = useState<MenuSortTab>("default");
@@ -384,7 +387,7 @@ function StoreManageCard({
             {!isCompact && (
               <Text style={[styles.colHeaderText, styles.colPrice]}>HARGA</Text>
             )}
-            <View style={styles.colAction}>
+            <View style={[styles.colAction, isCompact && styles.colActionCompact]}>
               <Text style={styles.colHeaderText}>AKSI</Text>
             </View>
           </View>
@@ -430,19 +433,28 @@ function StoreManageCard({
                     </View>
                   )}
 
-                  <View style={styles.colAction}>
+                  <View style={[styles.colAction, isCompact && styles.colActionCompact]}>
                     {menu.isVirtual ? (
                       <View style={styles.followerBadge}>
                         <Text style={styles.followerBadgeText}>KATALOG</Text>
                       </View>
                     ) : (
-                      <Pressable
-                        style={styles.deleteBtn}
-                        onPress={() => onDeleteMenu(menu.id, menu.nama)}
-                      >
-                        <Ionicons name="trash-outline" size={13} color="#991B1B" />
-                        <Text style={styles.deleteBtnText}>HAPUS</Text>
-                      </Pressable>
+                      <View style={styles.actionBtnRow}>
+                        <Pressable
+                          style={[styles.editBtn, isCompact && styles.actionBtnCompact]}
+                          onPress={() => onEditMenu(menu)}
+                        >
+                          <Ionicons name="create-outline" size={13} color="#111111" />
+                          <Text style={styles.editBtnText}>EDIT</Text>
+                        </Pressable>
+                        <Pressable
+                          style={[styles.deleteBtn, isCompact && styles.actionBtnCompact]}
+                          onPress={() => onDeleteMenu(menu.id, menu.nama)}
+                        >
+                          <Ionicons name="trash-outline" size={13} color="#991B1B" />
+                          <Text style={styles.deleteBtnText}>HAPUS</Text>
+                        </Pressable>
+                      </View>
                     )}
                   </View>
                 </View>
@@ -460,7 +472,7 @@ export default function KelolaUMKMAdminScreen() {
   const { user, signOut } = useAuth();
   const { width, height } = useWindowDimensions();
   const isCompact = width < 640;
-  const reviewScrollMaxHeight = Math.max(260, Math.round(height * 0.56));
+  const reviewScrollMaxHeight = Math.max(360, Math.round(height * 0.68));
 
   const [dataList, setDataList] = useState<UMKMKulinerData[]>([]);
   const [followerCounts, setFollowerCounts] = useState<Record<string, number>>({});
@@ -473,6 +485,7 @@ export default function KelolaUMKMAdminScreen() {
 
   const [editingStore, setEditingStore] = useState<UMKMKulinerData | null>(null);
   const [menuTargetStore, setMenuTargetStore] = useState<UMKMKulinerData | null>(null);
+  const [editingMenu, setEditingMenu] = useState<MenuPopulerItem | null>(null);
   const [menuNama, setMenuNama] = useState("");
   const [menuHarga, setMenuHarga] = useState("15000");
   const [menuDeskripsi, setMenuDeskripsi] = useState("");
@@ -594,13 +607,27 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const openAddMenuModal = (item: UMKMKulinerData) => {
+    setEditingMenu(null);
     setMenuTargetStore(item);
     setMenuNama("");
     setMenuHarga("18000");
     setMenuDeskripsi("");
   };
 
-  const handleSaveNewMenu = async () => {
+  const openEditMenuModal = (store: UMKMKulinerData, menu: MenuPopulerItem) => {
+    setEditingMenu(menu);
+    setMenuTargetStore(store);
+    setMenuNama(menu.nama);
+    setMenuHarga(String(menu.harga || 15000));
+    setMenuDeskripsi(menu.deskripsi || "");
+  };
+
+  const closeMenuModal = () => {
+    setMenuTargetStore(null);
+    setEditingMenu(null);
+  };
+
+  const handleSaveMenu = async () => {
     if (!menuTargetStore || !user?.id) return;
     if (!menuNama.trim()) {
       Alert.alert("Perhatian", "Mohon isi nama menu terlebih dahulu.");
@@ -610,32 +637,48 @@ export default function KelolaUMKMAdminScreen() {
     const parsedHarga = parseInt(menuHarga.replace(/[^0-9]/g, ""), 10) || 15000;
     const cleanNama = menuNama.trim();
     const targetStore = menuTargetStore;
+    const targetMenu = editingMenu;
 
     setSavingMenu(true);
     try {
-      await addMenuToUMKM(targetStore.id, user.id, {
-        nama: cleanNama,
-        deskripsi: menuDeskripsi.trim() || "Menu sajian khas dari gerai UMKM pilihan.",
-        harga: parsedHarga,
-        isFavorit: false,
-      });
-      setMenuTargetStore(null);
-      setMenuRefreshNonce((v) => v + 1);
+      if (targetMenu) {
+        await updateMenuInUMKM(targetMenu.id, {
+          nama: cleanNama,
+          deskripsi: menuDeskripsi.trim() || "Menu sajian khas dari gerai UMKM pilihan.",
+          harga: parsedHarga,
+          isFavorit: targetMenu.isFavorit,
+        });
+        closeMenuModal();
+        setMenuRefreshNonce((v) => v + 1);
+        showToast(`Menu "${cleanNama}" berhasil diperbarui.`);
+      } else {
+        await addMenuToUMKM(targetStore.id, user.id, {
+          nama: cleanNama,
+          deskripsi: menuDeskripsi.trim() || "Menu sajian khas dari gerai UMKM pilihan.",
+          harga: parsedHarga,
+          isFavorit: false,
+        });
+        closeMenuModal();
+        setMenuRefreshNonce((v) => v + 1);
 
-      const pushRes = await notifyFollowersNewMenu({
-        geraiId: targetStore.id,
-        namaUsaha: targetStore.namaUsaha,
-        menuNama: cleanNama,
-        menuHarga: parsedHarga,
-      });
+        const pushRes = await notifyFollowersNewMenu({
+          geraiId: targetStore.id,
+          namaUsaha: targetStore.namaUsaha,
+          menuNama: cleanNama,
+          menuHarga: parsedHarga,
+        });
 
-      showToast(
-        pushRes.sentCount > 0
-          ? `Menu "${cleanNama}" disimpan • Notifikasi menu baru dikirim ke ${pushRes.sentCount} pengikut.`
-          : `Menu "${cleanNama}" berhasil ditambahkan ke katalog.`
-      );
+        showToast(
+          pushRes.sentCount > 0
+            ? `Menu "${cleanNama}" disimpan • Notifikasi menu baru dikirim ke ${pushRes.sentCount} pengikut.`
+            : `Menu "${cleanNama}" berhasil ditambahkan ke katalog.`
+        );
+      }
     } catch (err: any) {
-      Alert.alert("Gagal Tambah Menu", err?.message || "Tidak dapat menyimpan menu.");
+      Alert.alert(
+        targetMenu ? "Gagal Perbarui Menu" : "Gagal Tambah Menu",
+        err?.message || "Tidak dapat menyimpan menu."
+      );
     } finally {
       setSavingMenu(false);
     }
@@ -720,11 +763,10 @@ export default function KelolaUMKMAdminScreen() {
         role: "pemilik_gerai",
       });
       setUlasanList((prev) => prev.map((r) => (r.id === reviewId ? updated : r)));
-      setReplyingToId(null);
       setReplyText("");
       setReviewModalNotice({
         type: "success",
-        text: "Balasan pesan berhasil dikirim.",
+        text: `Balasan terkirim (${updated.threadBalasan?.length || 1} pesan). Anda dapat langsung menulis pesan lanjutan.`,
       });
       showToast("Balasan ulasan berhasil dikirim.");
     } catch (err: any) {
@@ -917,6 +959,7 @@ export default function KelolaUMKMAdminScreen() {
               }}
               onPressUlasan={() => openReviewModal(item)}
               onPressAddMenu={() => openAddMenuModal(item)}
+              onEditMenu={(menu) => openEditMenuModal(item, menu)}
               onDeleteMenu={handleDeleteMenu}
             />
           )}
@@ -930,20 +973,20 @@ export default function KelolaUMKMAdminScreen() {
         />
       )}
 
-      {/* Add Menu Modal */}
+      {/* Add / Edit Menu Modal */}
       <Modal
         visible={Boolean(menuTargetStore)}
         transparent
         animationType="fade"
-        onRequestClose={() => {
-          setMenuTargetStore(null);
-        }}
+        onRequestClose={closeMenuModal}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalOuter}>
             <View style={styles.modalShadow} />
             <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>TAMBAH MENU BARU</Text>
+              <Text style={styles.modalTitle}>
+                {editingMenu ? "EDIT MENU" : "TAMBAH MENU BARU"}
+              </Text>
               <Text style={styles.modalSubtitle}>
                 TOKO: {menuTargetStore?.namaUsaha}
               </Text>
@@ -979,9 +1022,7 @@ export default function KelolaUMKMAdminScreen() {
                   <View style={styles.shadowBtnBackdrop} />
                   <Pressable
                     style={({ pressed }) => [styles.outlineBtn, pressed && styles.btnPressed]}
-                    onPress={() => {
-                      setMenuTargetStore(null);
-                    }}
+                    onPress={closeMenuModal}
                   >
                     <Text style={styles.btnText}>BATAL</Text>
                   </Pressable>
@@ -996,13 +1037,15 @@ export default function KelolaUMKMAdminScreen() {
                       pressed && !savingMenu && styles.btnPressed,
                       savingMenu && { opacity: 0.65 },
                     ]}
-                    onPress={handleSaveNewMenu}
+                    onPress={handleSaveMenu}
                     disabled={savingMenu}
                   >
                     {savingMenu ? (
                       <ActivityIndicator size="small" color="#111111" />
                     ) : (
-                      <Text style={styles.btnText}>SIMPAN MENU</Text>
+                      <Text style={styles.btnText}>
+                        {editingMenu ? "SIMPAN PERUBAHAN" : "SIMPAN MENU"}
+                      </Text>
                     )}
                   </Pressable>
                 </View>
@@ -1023,9 +1066,9 @@ export default function KelolaUMKMAdminScreen() {
         }}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalOuter, { maxWidth: 640 }]}>
+          <View style={[styles.modalOuter, { maxWidth: 780, maxHeight: "90%" }]}>
             <View style={styles.modalShadow} />
-            <View style={styles.modalCard}>
+            <View style={[styles.modalCard, { maxHeight: "100%", flexShrink: 1 }]}>
               <View style={styles.reviewModalHeaderRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.modalTitle}>
@@ -1133,7 +1176,9 @@ export default function KelolaUMKMAdminScreen() {
                                 size={12}
                                 color="#111111"
                               />
-                              <Text style={styles.replyHeaderBtnText}>BALAS</Text>
+                              <Text style={styles.replyHeaderBtnText}>
+                                {replies.length > 0 ? `BALAS (${replies.length})` : "BALAS"}
+                              </Text>
                             </Pressable>
 
                             <Pressable
@@ -1151,43 +1196,50 @@ export default function KelolaUMKMAdminScreen() {
                         {replies.length > 0 && (
                           <View style={styles.replyListBox}>
                             <Text style={styles.replyCountLabel}>
-                              RIWAYAT BALASAN ({replies.length})
+                              RIWAYAT BALASAN ({replies.length} PESAN)
                             </Text>
-                            {replies.map((rep) => {
-                              const isOwnerReply = rep.role === "pemilik_gerai";
-                              return (
-                                <View
-                                  key={rep.id}
-                                  style={[
-                                    styles.replyItem,
-                                    !isOwnerReply && styles.replyItemCustomer,
-                                  ]}
-                                >
-                                  <View style={styles.replyHeaderRow}>
-                                    <Ionicons
-                                      name={isOwnerReply ? "storefront" : "person"}
-                                      size={11}
-                                      color={isOwnerReply ? "#1E5647" : "#111111"}
-                                    />
-                                    <Text style={styles.replyAuthor}>{rep.pengirimNama}</Text>
-                                    <View
-                                      style={[
-                                        styles.replyRoleBadge,
-                                        !isOwnerReply && styles.replyRoleBadgeCustomer,
-                                      ]}
-                                    >
-                                      <Text style={styles.replyRoleBadgeText}>
-                                        {isOwnerReply ? "PEMILIK" : "PELANGGAN"}
-                                      </Text>
+                            <ScrollView
+                              style={styles.replyThreadScroll}
+                              contentContainerStyle={styles.replyThreadScrollContent}
+                              nestedScrollEnabled={true}
+                              showsVerticalScrollIndicator={true}
+                            >
+                              {replies.map((rep) => {
+                                const isOwnerReply = rep.role === "pemilik_gerai";
+                                return (
+                                  <View
+                                    key={rep.id}
+                                    style={[
+                                      styles.replyItem,
+                                      !isOwnerReply && styles.replyItemCustomer,
+                                    ]}
+                                  >
+                                    <View style={styles.replyHeaderRow}>
+                                      <Ionicons
+                                        name={isOwnerReply ? "storefront" : "person"}
+                                        size={11}
+                                        color={isOwnerReply ? "#1E5647" : "#111111"}
+                                      />
+                                      <Text style={styles.replyAuthor}>{rep.pengirimNama}</Text>
+                                      <View
+                                        style={[
+                                          styles.replyRoleBadge,
+                                          !isOwnerReply && styles.replyRoleBadgeCustomer,
+                                        ]}
+                                      >
+                                        <Text style={styles.replyRoleBadgeText}>
+                                          {isOwnerReply ? "PEMILIK" : "PELANGGAN"}
+                                        </Text>
+                                      </View>
                                     </View>
+                                    <Text style={styles.replyBody}>{rep.teksPesan}</Text>
+                                    {rep.waktuKirim ? (
+                                      <Text style={styles.replyTimeText}>{rep.waktuKirim}</Text>
+                                    ) : null}
                                   </View>
-                                  <Text style={styles.replyBody}>{rep.teksPesan}</Text>
-                                  {rep.waktuKirim ? (
-                                    <Text style={styles.replyTimeText}>{rep.waktuKirim}</Text>
-                                  ) : null}
-                                </View>
-                              );
-                            })}
+                                );
+                              })}
+                            </ScrollView>
                           </View>
                         )}
 
@@ -1203,6 +1255,7 @@ export default function KelolaUMKMAdminScreen() {
                               value={replyText}
                               onChangeText={setReplyText}
                               multiline
+                              scrollEnabled
                             />
                             <View style={styles.reviewActionsRow}>
                               <Pressable
