@@ -146,7 +146,7 @@ export default function ProfilAsesorScreen() {
                 </View>
 
                 <Text style={styles.profileRoleLine}>
-                  {isStoreOwner ? "PEMILIK GERAI" : "ASESOR PUBLIK"} • {displayEmail}
+                  {isStoreOwner ? "PEMILIK GERAI" : "USER"} • {displayEmail}
                 </Text>
 
                 <Text style={styles.profileBio}>
@@ -154,7 +154,7 @@ export default function ProfilAsesorScreen() {
                     ? `Gerai terdaftar: ${ownedStores
                         .map((s) => s.namaUsaha)
                         .join(", ")}. Anda dapat mengelola profil usaha, foto, dan daftar menu gerai melalui menu Toko Saya.`
-                    : "Pengguna terdaftar petaRasa UMKM. Jelajahi gerai kuliner terverifikasi, periksa standar Halal & Higiene, serta berikan ulasan."}
+                    : `Halo ${namaLengkap}, selamat datang kembali! Apakah anda mau keluar?`}
                 </Text>
               </View>
             </View>
@@ -179,7 +179,7 @@ export default function ProfilAsesorScreen() {
               <Ionicons name="log-out-outline" size={17} color="#991B1B" />
             )}
             <Text style={styles.logoutText}>
-              {loggingOut ? "MENGELUARKAN..." : "KELUAR DARI AKUN (LOGOUT)"}
+              {loggingOut ? "MENGELUARKAN..." : "LOGOUT"}
             </Text>
           </Pressable>
         </View>

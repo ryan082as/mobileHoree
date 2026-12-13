@@ -205,13 +205,10 @@ export function EditTokoModal({ store, userId, onClose, onUpdated }: EditTokoMod
                     color: "#111111",
                     letterSpacing: 0.7,
                     textTransform: "uppercase",
-                    marginBottom: 4,
+                    marginBottom: 14,
                   }}
                 >
                   Edit Profil Toko Saya
-                </Text>
-                <Text style={{ fontSize: 11.5, color: "#74787C", marginBottom: 14 }}>
-                  Perubahan hanya berlaku pada gerai milik akun Anda. Skor audit tetap dikunci Admin.
                 </Text>
 
                 {errorText && (

@@ -183,14 +183,20 @@ function StoreManageCard({
               <View
                 style={[
                   styles.shadowBtnOuter,
+                  isCompact && styles.shadowBtnOuterCompact,
                   isCompact && styles.actionBtnGridItem,
                 ]}
               >
-                <View style={styles.shadowBtnBackdrop} />
+                <View
+                  style={[
+                    styles.shadowBtnBackdrop,
+                    isCompact && styles.shadowBtnBackdropCompact,
+                  ]}
+                />
                 <Pressable
                   style={({ pressed }) => [
                     item.isBuka ? styles.closeToggleBtn : styles.openToggleBtn,
-                    isCompact && { width: "100%" },
+                    isCompact && styles.storeActionBtnCompact,
                     pressed && !togglingStatus && styles.btnPressed,
                     togglingStatus && { opacity: 0.65 },
                   ]}
@@ -202,18 +208,19 @@ function StoreManageCard({
                   ) : (
                     <Ionicons
                       name={item.isBuka ? "power-outline" : "storefront-outline"}
-                      size={14}
+                      size={isCompact ? 12 : 14}
                       color={item.isBuka ? "#991B1B" : "#166534"}
                     />
                   )}
                   <Text
                     style={[
                       styles.btnText,
+                      isCompact && styles.btnTextCompact,
                       { color: item.isBuka ? "#991B1B" : "#166534" },
                     ]}
                     numberOfLines={1}
                   >
-                    {item.isBuka ? "TUTUP GERAI" : "BUKA GERAI"}
+                    {item.isBuka ? "TUTUP" : "BUKA"}
                   </Text>
                 </Pressable>
               </View>
@@ -221,60 +228,88 @@ function StoreManageCard({
               <View
                 style={[
                   styles.shadowBtnOuter,
+                  isCompact && styles.shadowBtnOuterCompact,
                   isCompact && styles.actionBtnGridItem,
                 ]}
               >
-                <View style={styles.shadowBtnBackdrop} />
+                <View
+                  style={[
+                    styles.shadowBtnBackdrop,
+                    isCompact && styles.shadowBtnBackdropCompact,
+                  ]}
+                />
                 <Pressable
                   style={({ pressed }) => [
                     styles.outlineBtn,
-                    isCompact && { width: "100%" },
+                    isCompact && styles.storeActionBtnCompact,
                     pressed && styles.btnPressed,
                   ]}
                   onPress={onPressEdit}
                 >
-                  <Ionicons name="pencil" size={14} color="#111111" />
-                  <Text style={styles.btnText}>EDIT</Text>
+                  <Ionicons name="pencil" size={isCompact ? 12 : 14} color="#111111" />
+                  <Text style={[styles.btnText, isCompact && styles.btnTextCompact]}>
+                    EDIT
+                  </Text>
                 </Pressable>
               </View>
 
               <View
                 style={[
                   styles.shadowBtnOuter,
+                  isCompact && styles.shadowBtnOuterCompact,
                   isCompact && styles.actionBtnGridItem,
                 ]}
               >
-                <View style={styles.shadowBtnBackdrop} />
+                <View
+                  style={[
+                    styles.shadowBtnBackdrop,
+                    isCompact && styles.shadowBtnBackdropCompact,
+                  ]}
+                />
                 <Pressable
                   style={({ pressed }) => [
                     styles.outlineBtn,
-                    isCompact && { width: "100%" },
+                    isCompact && styles.storeActionBtnCompact,
                     pressed && styles.btnPressed,
                   ]}
                   onPress={onPressUlasan}
                 >
-                  <Ionicons name="chatbubble-ellipses-outline" size={14} color="#111111" />
-                  <Text style={styles.btnText}>ULASAN</Text>
+                  <Ionicons
+                    name="chatbubble-ellipses-outline"
+                    size={isCompact ? 12 : 14}
+                    color="#111111"
+                  />
+                  <Text style={[styles.btnText, isCompact && styles.btnTextCompact]}>
+                    ULASAN
+                  </Text>
                 </Pressable>
               </View>
 
               <View
                 style={[
                   styles.shadowBtnOuter,
+                  isCompact && styles.shadowBtnOuterCompact,
                   isCompact && styles.actionBtnGridItem,
                 ]}
               >
-                <View style={styles.shadowBtnBackdrop} />
+                <View
+                  style={[
+                    styles.shadowBtnBackdrop,
+                    isCompact && styles.shadowBtnBackdropCompact,
+                  ]}
+                />
                 <Pressable
                   style={({ pressed }) => [
                     styles.primaryBtn,
-                    isCompact && { width: "100%" },
+                    isCompact && styles.storeActionBtnCompact,
                     pressed && styles.btnPressed,
                   ]}
                   onPress={onPressAddMenu}
                 >
-                  <Ionicons name="add" size={16} color="#111111" />
-                  <Text style={styles.btnText}>MENU</Text>
+                  <Ionicons name="add" size={isCompact ? 13 : 16} color="#111111" />
+                  <Text style={[styles.btnText, isCompact && styles.btnTextCompact]}>
+                    MENU
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -287,14 +322,20 @@ function StoreManageCard({
       <View style={styles.cardOuter}>
         <View style={styles.cardShadowBackdrop} />
         <View style={styles.card}>
-          <View style={styles.tableCardHeader}>
+          <View
+            style={[
+              styles.tableCardHeader,
+              isCompact && styles.tableCardHeaderCompact,
+            ]}
+          >
             <View>
-              <Text style={styles.tableCardTitle}>
-                KATALOG MENU ({totalCount.toLocaleString("id-ID")})
-              </Text>
-              <Text style={styles.tableCardMeta}>
-                {item.namaUsaha} • Halaman {(page + 1).toLocaleString("id-ID")} dari{" "}
-                {Math.max(1, totalPages).toLocaleString("id-ID")}
+              <Text
+                style={[
+                  styles.tableCardTitle,
+                  isCompact && styles.tableCardTitleCompact,
+                ]}
+              >
+                MENU
               </Text>
             </View>
 
@@ -309,6 +350,7 @@ function StoreManageCard({
                   styles.segmentBtn,
                   isCompact && styles.segmentBtnCompact,
                   styles.segmentBtnDivider,
+                  isCompact && styles.segmentBtnDividerCompact,
                   sortTab === "default" && styles.segmentBtnActive,
                 ]}
                 onPress={() => {
@@ -318,6 +360,7 @@ function StoreManageCard({
                 <Text
                   style={[
                     styles.segmentBtnText,
+                    isCompact && styles.segmentBtnTextCompact,
                     sortTab === "default" && styles.segmentBtnTextActive,
                   ]}
                 >
@@ -330,6 +373,7 @@ function StoreManageCard({
                   styles.segmentBtn,
                   isCompact && styles.segmentBtnCompact,
                   styles.segmentBtnDivider,
+                  isCompact && styles.segmentBtnDividerCompact,
                   sortTab === "termurah" && styles.segmentBtnActive,
                 ]}
                 onPress={() => {
@@ -339,6 +383,7 @@ function StoreManageCard({
                 <Text
                   style={[
                     styles.segmentBtnText,
+                    isCompact && styles.segmentBtnTextCompact,
                     sortTab === "termurah" && styles.segmentBtnTextActive,
                   ]}
                 >
@@ -359,6 +404,7 @@ function StoreManageCard({
                 <Text
                   style={[
                     styles.segmentBtnText,
+                    isCompact && styles.segmentBtnTextCompact,
                     sortTab === "termahal" && styles.segmentBtnTextActive,
                   ]}
                 >
@@ -439,20 +485,34 @@ function StoreManageCard({
                         <Text style={styles.followerBadgeText}>KATALOG</Text>
                       </View>
                     ) : (
-                      <View style={styles.actionBtnRow}>
+                      <View style={[styles.actionBtnRow, isCompact && styles.actionBtnRowCompact]}>
                         <Pressable
                           style={[styles.editBtn, isCompact && styles.actionBtnCompact]}
                           onPress={() => onEditMenu(menu)}
                         >
-                          <Ionicons name="create-outline" size={13} color="#111111" />
-                          <Text style={styles.editBtnText}>EDIT</Text>
+                          <Ionicons name="create-outline" size={isCompact ? 11 : 13} color="#111111" />
+                          <Text
+                            style={[
+                              styles.editBtnText,
+                              isCompact && styles.actionBtnTextCompact,
+                            ]}
+                          >
+                            EDIT
+                          </Text>
                         </Pressable>
                         <Pressable
                           style={[styles.deleteBtn, isCompact && styles.actionBtnCompact]}
                           onPress={() => onDeleteMenu(menu.id, menu.nama)}
                         >
-                          <Ionicons name="trash-outline" size={13} color="#991B1B" />
-                          <Text style={styles.deleteBtnText}>HAPUS</Text>
+                          <Ionicons name="trash-outline" size={isCompact ? 11 : 13} color="#991B1B" />
+                          <Text
+                            style={[
+                              styles.deleteBtnText,
+                              isCompact && styles.actionBtnTextCompact,
+                            ]}
+                          >
+                            HAPUS
+                          </Text>
                         </Pressable>
                       </View>
                     )}
@@ -984,11 +1044,8 @@ export default function KelolaUMKMAdminScreen() {
           <View style={styles.modalOuter}>
             <View style={styles.modalShadow} />
             <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>
+              <Text style={[styles.modalTitle, { marginBottom: 16 }]}>
                 {editingMenu ? "EDIT MENU" : "TAMBAH MENU BARU"}
-              </Text>
-              <Text style={styles.modalSubtitle}>
-                TOKO: {menuTargetStore?.namaUsaha}
               </Text>
 
               <Text style={styles.modalLabel}>NAMA MENU</Text>
@@ -1071,11 +1128,8 @@ export default function KelolaUMKMAdminScreen() {
             <View style={[styles.modalCard, { maxHeight: "100%", flexShrink: 1 }]}>
               <View style={styles.reviewModalHeaderRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.modalTitle}>
+                  <Text style={[styles.modalTitle, { marginBottom: 0 }]}>
                     ULASAN PELANGGAN ({ulasanList.length})
-                  </Text>
-                  <Text style={[styles.modalSubtitle, { marginBottom: 0 }]}>
-                    TOKO: {reviewTargetStore?.namaUsaha}
                   </Text>
                 </View>
 
@@ -1157,9 +1211,17 @@ export default function KelolaUMKMAdminScreen() {
                             </Text>
                           </View>
 
-                          <View style={styles.reviewHeaderActions}>
+                          <View
+                            style={[
+                              styles.reviewHeaderActions,
+                              isCompact && styles.actionBtnRowCompact,
+                            ]}
+                          >
                             <Pressable
-                              style={styles.replyHeaderBtn}
+                              style={[
+                                styles.replyHeaderBtn,
+                                isCompact && styles.actionBtnCompact,
+                              ]}
                               onPress={() => {
                                 if (isReplyingHere) {
                                   setReplyingToId(null);
@@ -1173,20 +1235,39 @@ export default function KelolaUMKMAdminScreen() {
                             >
                               <Ionicons
                                 name="chatbubble-ellipses-outline"
-                                size={12}
+                                size={isCompact ? 10 : 12}
                                 color="#111111"
                               />
-                              <Text style={styles.replyHeaderBtnText}>
-                                {replies.length > 0 ? `BALAS (${replies.length})` : "BALAS"}
+                              <Text
+                                style={[
+                                  styles.replyHeaderBtnText,
+                                  isCompact && styles.actionBtnTextCompact,
+                                ]}
+                              >
+                                BALAS
                               </Text>
                             </Pressable>
 
                             <Pressable
-                              style={styles.deleteBtn}
+                              style={[
+                                styles.deleteBtn,
+                                isCompact && styles.actionBtnCompact,
+                              ]}
                               onPress={() => handleDeleteReview(rev.id, rev.namaPengulas)}
                             >
-                              <Ionicons name="trash-outline" size={12} color="#991B1B" />
-                              <Text style={styles.deleteBtnText}>HAPUS</Text>
+                              <Ionicons
+                                name="trash-outline"
+                                size={isCompact ? 10 : 12}
+                                color="#991B1B"
+                              />
+                              <Text
+                                style={[
+                                  styles.deleteBtnText,
+                                  isCompact && styles.actionBtnTextCompact,
+                                ]}
+                              >
+                                HAPUS
+                              </Text>
                             </Pressable>
                           </View>
                         </View>

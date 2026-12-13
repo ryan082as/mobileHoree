@@ -91,6 +91,10 @@ export const styles = StyleSheet.create({
     paddingRight: 3,
     paddingBottom: 3,
   },
+  shadowBtnOuterCompact: {
+    paddingRight: 2,
+    paddingBottom: 2,
+  },
   shadowBtnBackdrop: {
     position: "absolute",
     top: 3,
@@ -98,6 +102,10 @@ export const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: "#111111",
+  },
+  shadowBtnBackdropCompact: {
+    top: 2,
+    left: 2,
   },
   navBackBtn: {
     backgroundColor: "#F4F4F4",
@@ -138,6 +146,17 @@ export const styles = StyleSheet.create({
     color: "#111111",
     letterSpacing: 0.7,
     textTransform: "uppercase",
+  },
+  btnTextCompact: {
+    fontSize: 9.5,
+    letterSpacing: 0.4,
+  },
+  storeActionBtnCompact: {
+    width: "100%",
+    paddingHorizontal: 8,
+    paddingVertical: 5.5,
+    borderWidth: 1.5,
+    gap: 4,
   },
   btnPressed: {
     transform: [{ translateX: 2 }, { translateY: 2 }],
@@ -297,6 +316,7 @@ export const styles = StyleSheet.create({
   },
   storeActionsRowCompact: {
     width: "100%",
+    gap: 6,
   },
   actionBtnGridItem: {
     width: "48%",
@@ -343,12 +363,21 @@ export const styles = StyleSheet.create({
     paddingVertical: 16,
     backgroundColor: "#F4F4F4",
   },
+  tableCardHeaderCompact: {
+    flexWrap: "nowrap",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
   tableCardTitle: {
     fontSize: 15,
     fontWeight: "900",
     color: "#111111",
     letterSpacing: 0.6,
     textTransform: "uppercase",
+  },
+  tableCardTitleCompact: {
+    fontSize: 13.5,
   },
   tableCardMeta: {
     fontFamily: MONO_FONT,
@@ -365,7 +394,8 @@ export const styles = StyleSheet.create({
     backgroundColor: "#F4F4F4",
   },
   segmentGroupCompact: {
-    width: "100%",
+    flexShrink: 1,
+    borderWidth: 1.5,
   },
   segmentBtn: {
     paddingHorizontal: 13,
@@ -373,13 +403,17 @@ export const styles = StyleSheet.create({
     backgroundColor: "#F4F4F4",
   },
   segmentBtnCompact: {
-    flex: 1,
-    paddingHorizontal: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 5,
     alignItems: "center",
+    justifyContent: "center",
   },
   segmentBtnDivider: {
     borderRightWidth: 2,
     borderRightColor: "#111111",
+  },
+  segmentBtnDividerCompact: {
+    borderRightWidth: 1.5,
   },
   segmentBtnActive: {
     backgroundColor: "#52B79B",
@@ -391,6 +425,10 @@ export const styles = StyleSheet.create({
     color: "#74787C",
     letterSpacing: 0.7,
     textTransform: "uppercase",
+  },
+  segmentBtnTextCompact: {
+    fontSize: 9.5,
+    letterSpacing: 0.3,
   },
   segmentBtnTextActive: {
     color: "#111111",
@@ -432,13 +470,16 @@ export const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   colActionCompact: {
-    width: 146,
+    width: 112,
   },
   actionBtnRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
     gap: 6,
+  },
+  actionBtnRowCompact: {
+    gap: 4,
   },
 
   // Table Row
@@ -515,8 +556,14 @@ export const styles = StyleSheet.create({
     gap: 5,
   },
   actionBtnCompact: {
-    paddingHorizontal: 7,
-    gap: 4,
+    paddingHorizontal: 5.5,
+    paddingVertical: 3.5,
+    borderWidth: 1.25,
+    gap: 3,
+  },
+  actionBtnTextCompact: {
+    fontSize: 9,
+    letterSpacing: 0.3,
   },
   deleteBtnText: {
     fontFamily: MONO_FONT,

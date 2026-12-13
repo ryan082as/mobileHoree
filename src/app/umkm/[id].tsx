@@ -286,10 +286,7 @@ export default function DetailAuditScreen() {
     return "Rp " + nominal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   };
 
-  const activeHeaderTitle =
-    activeTab === "menu"
-      ? `MENU POPULER (${totalMenuCount.toLocaleString("id-ID")})`
-      : `ULASAN PENGGUNA (${ulasanList.length})`;
+  const activeHeaderTitle = activeTab === "menu" ? "MENU" : "ULASAN";
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -316,7 +313,7 @@ export default function DetailAuditScreen() {
                   resizeMode="contain"
                 />
                 <Text style={styles.navBrandText} numberOfLines={1}>
-                  DETAIL GERAI UMKM
+                  DETAIL GERAI
                 </Text>
               </View>
             )}
@@ -392,6 +389,35 @@ export default function DetailAuditScreen() {
                   <View style={styles.bannerStatusOverlay}>
                     <Text style={styles.bannerStatusText}>{gerai.statusKelayakan}</Text>
                   </View>
+
+                  <View style={styles.bannerFollowOverlay}>
+                    <View style={styles.shadowBtnOuter}>
+                      <View style={styles.shadowBtnBackdrop} />
+                      <Pressable
+                        style={({ pressed }) => [
+                          isFollowing ? styles.unfollowBtn : styles.primaryBtn,
+                          styles.bannerFollowBtn,
+                          pressed && !togglingFollow && styles.btnPressed,
+                          togglingFollow && { opacity: 0.65 },
+                        ]}
+                        onPress={handleToggleFollowGerai}
+                        disabled={togglingFollow}
+                      >
+                        {togglingFollow ? (
+                          <ActivityIndicator size="small" color="#111111" />
+                        ) : (
+                          <Ionicons
+                            name={isFollowing ? "notifications-off-outline" : "notifications-outline"}
+                            size={14}
+                            color="#111111"
+                          />
+                        )}
+                        <Text style={styles.btnText}>
+                          {isFollowing ? "BERHENTI IKUTI" : "IKUTI"}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
                 </View>
 
                 {/* Identity Row */}
@@ -438,44 +464,11 @@ export default function DetailAuditScreen() {
                   </View>
                 </View>
               </View>
-
-              <View style={styles.followPanel}>
-                  <View style={styles.followPanelTop}>
-                    <View style={styles.shadowBtnOuter}>
-                      <View style={styles.shadowBtnBackdrop} />
-                      <Pressable
-                        style={({ pressed }) => [
-                          isFollowing ? styles.unfollowBtn : styles.primaryBtn,
-                          pressed && !togglingFollow && styles.btnPressed,
-                          togglingFollow && { opacity: 0.65 },
-                        ]}
-                        onPress={handleToggleFollowGerai}
-                        disabled={togglingFollow}
-                      >
-                        {togglingFollow ? (
-                          <ActivityIndicator size="small" color="#111111" />
-                        ) : (
-                          <Ionicons
-                            name={isFollowing ? "notifications-off-outline" : "notifications-outline"}
-                            size={15}
-                            color="#111111"
-                          />
-                        )}
-                        <Text style={styles.btnText}>
-                          {isFollowing ? "BERHENTI IKUTI" : "IKUTI GERAI"}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                </View>
             </View>
           </View>
 
-          {/* SECTION 2: KATALOG MENU & ULASAN (Matches PAPAN PERINGKAT Card in reference) */}
-          <Text style={styles.sectionHeading}>KATALOG MENU & ULASAN</Text>
-          <Text style={styles.sectionSubheading}>
-            Telusuri daftar menu pilihan, baca ulasan pelanggan, atau lihat keseluruhan informasi gerai.
-          </Text>
+          {/* SECTION 2: MENU & ULASAN */}
+          <Text style={styles.sectionHeading}>MENU & ULASAN</Text>
 
           <View style={styles.cardOuter}>
             <View style={styles.cardShadowBackdrop} />
@@ -484,9 +477,6 @@ export default function DetailAuditScreen() {
               <View style={styles.tableCardHeader}>
                 <View>
                   <Text style={styles.tableCardTitle}>{activeHeaderTitle}</Text>
-                  <Text style={styles.tableCardMeta}>
-                    {gerai.namaUsaha} • ★ {rataRataRating} / 5.0 ({ulasanList.length} Ulasan)
-                  </Text>
                 </View>
 
                 <View style={styles.segmentGroup}>
@@ -618,7 +608,6 @@ export default function DetailAuditScreen() {
                   <View style={styles.reviewSectionBody}>
                     {/* New Review Form */}
                     <View style={styles.reviewFormBox}>
-                      <Text style={styles.reviewFormTitle}>TULIS ULASAN BARU</Text>
                       <View style={styles.starPickerRow}>
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Pressable key={star} onPress={() => setNewRating(star)} hitSlop={6}>
@@ -634,7 +623,7 @@ export default function DetailAuditScreen() {
 
                       <TextInput
                         style={styles.reviewInput}
-                        placeholder="Bagikan pengalaman rasa & kebersihan gerai..."
+                        placeholder="Bagikan pengalaman Anda"
                         placeholderTextColor="#74787C"
                         value={newComment}
                         onChangeText={setNewComment}

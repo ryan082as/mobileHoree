@@ -251,4 +251,13 @@ export const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#111111",
   },
+  noticeLink: {
+    fontWeight: "800",
+    color: "#1E5647",
+    textDecorationLine: "underline",
+    ...Platform.select({
+      web: { cursor: "pointer" } as any,
+      default: {},
+    }),
+  },
 });

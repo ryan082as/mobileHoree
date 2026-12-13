@@ -143,9 +143,7 @@ function CatalogToolbar({
                   ]}
                   numberOfLines={1}
                 >
-                  {isCompact
-                    ? SORT_LABELS[sortMode]
-                    : `URUTKAN: ${SORT_LABELS[sortMode]}`}
+                  {SORT_LABELS[sortMode]}
                 </Text>
                 <Ionicons
                   name={showSortMenu ? "chevron-up" : "chevron-down"}
@@ -456,7 +454,7 @@ export default function Index() {
                 ]}
                 onPress={() => router.push(`/umkm/${item.id}`)}
               >
-                <Text style={styles.cardBtnText}>LIHAT DETAIL</Text>
+                <Text style={styles.cardBtnText}>DETAIL</Text>
                 <Ionicons name="arrow-forward" size={14} color="#111111" />
               </Pressable>
             </View>
@@ -498,7 +496,7 @@ export default function Index() {
               ]}
               numberOfLines={1}
             >
-              {isDesktopNav ? "PETARASA UMKM" : "PETARASA"}
+              PETARASA
             </Text>
           </Pressable>
 

@@ -149,7 +149,7 @@ export const styles = StyleSheet.create({
     color: "#111111",
     letterSpacing: 1,
     textTransform: "uppercase",
-    marginBottom: 6,
+    marginBottom: 14,
   },
   sectionSubheading: {
     fontSize: 13.5,
@@ -224,6 +224,16 @@ export const styles = StyleSheet.create({
     color: "#111111",
     letterSpacing: 0.6,
     textTransform: "uppercase",
+  },
+  bannerFollowOverlay: {
+    position: "absolute",
+    bottom: 12,
+    left: 12,
+    zIndex: 5,
+  },
+  bannerFollowBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   profileBody: {
     flexDirection: "row",

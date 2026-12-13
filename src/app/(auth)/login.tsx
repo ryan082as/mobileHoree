@@ -12,10 +12,16 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as Linking from "expo-linking";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { signInStarterUmkmIfMatched } from "@/database/migration/seedData";
 import { styles } from "@/styles/loginStyles";
+
+const ADMIN_WHATSAPP_URL =
+  "https://wa.me/6282230234098?text=" +
+  encodeURIComponent("Halo Admin petaRasa, saya ingin mendaftar akun Admin.");
+const ADMIN_TEL_URL = "tel:+6282230234098";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
@@ -39,6 +45,27 @@ export default function LoginScreen() {
   const switchMode = (registerMode: boolean) => {
     setIsRegistering(registerMode);
     setFeedback(null);
+  };
+
+  const handleContactAdmin = async () => {
+    try {
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        window.open(ADMIN_WHATSAPP_URL, "_blank", "noopener,noreferrer");
+        return;
+      }
+      const canOpenWa = await Linking.canOpenURL(ADMIN_WHATSAPP_URL);
+      if (canOpenWa) {
+        await Linking.openURL(ADMIN_WHATSAPP_URL);
+        return;
+      }
+      await Linking.openURL(ADMIN_TEL_URL);
+    } catch {
+      showNotice(
+        "error",
+        "Tidak Dapat Membuka Tautan",
+        "Silakan hubungi Admin petaRasa secara manual melalui +62 822-3023-4098."
+      );
+    }
   };
 
   const handleAuth = async () => {
@@ -151,9 +178,7 @@ export default function LoginScreen() {
                   </Text>
 
                   <Text style={styles.brandSubtitle}>
-                    {isRegistering
-                      ? "Buat akun pengguna petaRasa untuk menjelajahi gerai kuliner, melihat menu, & memberi ulasan."
-                      : "Masukkan email dan kata sandi Anda untuk mengakses daftar gerai & menu kuliner UMKM petaRasa."}
+                    Masukkan email dan kata sandi Anda. Jika belum punya akun silakan daftar terlebih dahulu
                   </Text>
                 </View>
 
@@ -240,7 +265,7 @@ export default function LoginScreen() {
                   <View style={styles.inputWrapper}>
                     <TextInput
                       style={styles.textInput}
-                      placeholder="nama@example.com"
+                      placeholder="example@gmail.com"
                       placeholderTextColor="#74787C"
                       value={email}
                       onChangeText={setEmail}
@@ -295,7 +320,7 @@ export default function LoginScreen() {
                       ) : (
                         <View style={styles.submitBtnContent}>
                           <Text style={styles.submitBtnText}>
-                            {isRegistering ? "DAFTAR AKUN" : "MASUK KE PETARASA"}
+                            {isRegistering ? "DAFTAR" : "MASUK"}
                           </Text>
                           <Ionicons name="arrow-forward" size={17} color="#111111" />
                         </View>
@@ -303,7 +328,7 @@ export default function LoginScreen() {
                     </Pressable>
                   </View>
 
-                  {/* Pemilik UMKM Info */}
+                  {/* Daftar Admin Info */}
                   <View style={styles.noticeBox}>
                     <Ionicons
                       name="storefront-outline"
@@ -312,9 +337,15 @@ export default function LoginScreen() {
                       style={{ marginTop: 1 }}
                     />
                     <Text style={styles.noticeText}>
-                      <Text style={styles.noticeTextBold}>Pemilik UMKM? </Text>
-                      Hubungi Admin petaRasa untuk pembuatan akun yang terhubung dengan toko Anda di
-                      database, lalu langsung masuk lewat tab 01 / MASUK di atas.
+                      <Text style={styles.noticeTextBold}>Daftar Admin? </Text>
+                      Hubungi Admin petaRasa untuk pembuatan akun{" "}
+                      <Text
+                        style={styles.noticeLink}
+                        onPress={handleContactAdmin}
+                        accessibilityRole="link"
+                      >
+                        klik ini
+                      </Text>
                     </Text>
                   </View>
                 </View>

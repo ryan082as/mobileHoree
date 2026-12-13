@@ -251,7 +251,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
-    minWidth: 185,
+    minWidth: 120,
   },
   sortBtnCompact: {
     height: 34,
