@@ -182,7 +182,7 @@ export default function LoginScreen() {
                   </Text>
                 </View>
 
-                {/* Split Tab Bar (01 / MASUK | 02 / DAFTAR) */}
+                {/* Split Tab Bar (MASUK | DAFTAR) */}
                 <View style={styles.tabBar}>
                   <Pressable
                     style={[
@@ -198,7 +198,7 @@ export default function LoginScreen() {
                         !isRegistering ? styles.tabTextActive : styles.tabTextInactive,
                       ]}
                     >
-                      01 / MASUK
+                      MASUK
                     </Text>
                   </Pressable>
 
@@ -215,7 +215,7 @@ export default function LoginScreen() {
                         isRegistering ? styles.tabTextActive : styles.tabTextInactive,
                       ]}
                     >
-                      02 / DAFTAR
+                      DAFTAR
                     </Text>
                   </Pressable>
                 </View>

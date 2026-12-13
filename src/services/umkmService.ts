@@ -7,11 +7,6 @@ import {
   UMKMKulinerData,
 } from "@/types/umkm";
 import { UlasanKuliner, PesanThread } from "@/types/ulasan";
-import {
-  generateVirtualMenuItem,
-  getVirtualExtraMenuCount,
-  searchVirtualMenus,
-} from "@/utils/virtualMenuCatalog";
 
 const DEFAULT_STORE_PHOTO =
   "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&q=80";
@@ -157,8 +152,7 @@ export interface PaginatedMenusResult {
 }
 
 /**
- * Fetches paginated menu items for a store using hybrid real Supabase rows +
- * deterministic virtual catalog up to 123,456,789 menus per store with instant search.
+ * Fetches paginated menu items for a store directly from Supabase menu_populer.
  */
 export async function getMenusByGeraiId(
   geraiId: string,
@@ -170,7 +164,6 @@ export async function getMenusByGeraiId(
   const to = from + pageSize - 1;
   const cleanSearch = options?.search?.trim() || "";
 
-  // Count real DB menus for this store first (fast HEAD query)
   let countQuery = supabase
     .from("menu_populer")
     .select("id", { count: "exact", head: true })
@@ -179,28 +172,17 @@ export async function getMenusByGeraiId(
     countQuery = countQuery.ilike("nama", `%${cleanSearch}%`);
   }
 
-  const [{ count: matchedDbCount, error: countErr }, { count: allDbCount }] = await Promise.all([
-    countQuery,
-    cleanSearch
-      ? supabase
-          .from("menu_populer")
-          .select("id", { count: "exact", head: true })
-          .eq("gerai_id", geraiId)
-      : Promise.resolve({ count: null }),
-  ]);
+  const { count, error: countErr } = await countQuery;
 
   if (countErr) {
     throw formatSupabaseError(countErr, "Gagal memuat jumlah menu gerai.");
   }
 
-  const dbMatchingTotal = matchedDbCount ?? 0;
-  const dbStoreTotal = cleanSearch ? (allDbCount ?? dbMatchingTotal) : dbMatchingTotal;
-  const maxVirtualCount = getVirtualExtraMenuCount(dbStoreTotal);
+  const totalCount = count ?? 0;
+  let items: MenuPopulerItem[] = [];
 
-  // Fetch real Supabase rows only when requested page overlaps [0 .. dbMatchingTotal - 1]
-  let dbItems: MenuPopulerItem[] = [];
-  if (from < dbMatchingTotal) {
-    const dbTo = Math.min(to, dbMatchingTotal - 1);
+  if (from < totalCount) {
+    const dbTo = Math.min(to, totalCount - 1);
     let dataQuery = supabase
       .from("menu_populer")
       .select("*")
@@ -218,41 +200,11 @@ export async function getMenusByGeraiId(
     if (error) {
       throw formatSupabaseError(error, "Gagal memuat daftar menu gerai.");
     }
-    dbItems = (data || []).map(mapMenuRow);
-  }
-
-  const remainingSlots = Math.max(0, pageSize - dbItems.length);
-  const virtualOffset = Math.max(0, from - dbMatchingTotal);
-
-  if (cleanSearch) {
-    const virtualRes = searchVirtualMenus(
-      geraiId,
-      cleanSearch,
-      virtualOffset,
-      remainingSlots,
-      maxVirtualCount
-    );
-    const totalCount = dbMatchingTotal + virtualRes.totalMatches;
-    return {
-      items: [...dbItems, ...virtualRes.items],
-      totalCount,
-      page,
-      pageSize,
-      totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
-    };
-  }
-
-  const totalCount = dbMatchingTotal + maxVirtualCount;
-  const virtualItems: MenuPopulerItem[] = [];
-  if (remainingSlots > 0 && virtualOffset < maxVirtualCount) {
-    const virtualToGenerate = Math.min(remainingSlots, maxVirtualCount - virtualOffset);
-    for (let i = 0; i < virtualToGenerate; i++) {
-      virtualItems.push(generateVirtualMenuItem(geraiId, virtualOffset + i));
-    }
+    items = (data || []).map(mapMenuRow);
   }
 
   return {
-    items: [...dbItems, ...virtualItems],
+    items,
     totalCount,
     page,
     pageSize,

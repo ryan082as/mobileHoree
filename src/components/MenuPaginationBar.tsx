@@ -239,7 +239,7 @@ export function MenuPaginationBar({
             fontSize: 12,
             color: "#1B331B",
           }}
-          placeholder="Cari nama menu (mis. #09999)..."
+          placeholder="Cari nama menu (mis. Kopi, Ayam, Bakso)..."
           placeholderTextColor="#94A894"
           value={searchQuery}
           onChangeText={onChangeSearch}

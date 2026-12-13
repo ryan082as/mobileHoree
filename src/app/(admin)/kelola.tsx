@@ -480,42 +480,36 @@ function StoreManageCard({
                   )}
 
                   <View style={[styles.colAction, isCompact && styles.colActionCompact]}>
-                    {menu.isVirtual ? (
-                      <View style={styles.followerBadge}>
-                        <Text style={styles.followerBadgeText}>KATALOG</Text>
-                      </View>
-                    ) : (
-                      <View style={[styles.actionBtnRow, isCompact && styles.actionBtnRowCompact]}>
-                        <Pressable
-                          style={[styles.editBtn, isCompact && styles.actionBtnCompact]}
-                          onPress={() => onEditMenu(menu)}
+                    <View style={[styles.actionBtnRow, isCompact && styles.actionBtnRowCompact]}>
+                      <Pressable
+                        style={[styles.editBtn, isCompact && styles.actionBtnCompact]}
+                        onPress={() => onEditMenu(menu)}
+                      >
+                        <Ionicons name="create-outline" size={isCompact ? 11 : 13} color="#111111" />
+                        <Text
+                          style={[
+                            styles.editBtnText,
+                            isCompact && styles.actionBtnTextCompact,
+                          ]}
                         >
-                          <Ionicons name="create-outline" size={isCompact ? 11 : 13} color="#111111" />
-                          <Text
-                            style={[
-                              styles.editBtnText,
-                              isCompact && styles.actionBtnTextCompact,
-                            ]}
-                          >
-                            EDIT
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          style={[styles.deleteBtn, isCompact && styles.actionBtnCompact]}
-                          onPress={() => onDeleteMenu(menu.id, menu.nama)}
+                          EDIT
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        style={[styles.deleteBtn, isCompact && styles.actionBtnCompact]}
+                        onPress={() => onDeleteMenu(menu.id, menu.nama)}
+                      >
+                        <Ionicons name="trash-outline" size={isCompact ? 11 : 13} color="#991B1B" />
+                        <Text
+                          style={[
+                            styles.deleteBtnText,
+                            isCompact && styles.actionBtnTextCompact,
+                          ]}
                         >
-                          <Ionicons name="trash-outline" size={isCompact ? 11 : 13} color="#991B1B" />
-                          <Text
-                            style={[
-                              styles.deleteBtnText,
-                              isCompact && styles.actionBtnTextCompact,
-                            ]}
-                          >
-                            HAPUS
-                          </Text>
-                        </Pressable>
-                      </View>
-                    )}
+                          HAPUS
+                        </Text>
+                      </Pressable>
+                    </View>
                   </View>
                 </View>
               );

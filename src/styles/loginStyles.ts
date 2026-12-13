@@ -92,6 +92,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     paddingHorizontal: 16,
+    alignItems: "center",
     justifyContent: "center",
   },
   tabItemLeft: {
