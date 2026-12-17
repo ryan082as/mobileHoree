@@ -1,227 +1,75 @@
 import React from "react";
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  useWindowDimensions,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { DATA_REGULASI } from "@/constants/regulasi";
-import { styles } from "@/styles/docsStyles";
-
-type SopKey = "halal" | "pirt" | "higiene";
-
-const SOP_TABS: { key: SopKey; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { key: "halal", label: "HALAL", icon: "ribbon" },
-  { key: "pirt", label: "P-IRT", icon: "document-text" },
-  { key: "higiene", label: "HIGIENE", icon: "shield-checkmark" },
-];
+import { DATA_REGULASI } from "@/data/regulasiData";
 
 export default function CatchAllDocsScreen() {
   const { slug } = useLocalSearchParams<{ slug: string | string[] }>();
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const isCompact = width < 640;
 
+  // Slug bisa berupa string tunggal atau array path segments
   const currentSlug = Array.isArray(slug) ? slug.join("/") : slug || "halal";
-  const rawKey = Array.isArray(slug) ? slug[slug.length - 1] : slug || "halal";
-  const activeKey: SopKey =
-    rawKey === "pirt" || rawKey === "bpom"
-      ? "pirt"
-      : rawKey === "higiene"
-      ? "higiene"
-      : "halal";
-  const panduan = DATA_REGULASI[activeKey] || DATA_REGULASI["halal"];
-  const activeTabInfo = SOP_TABS.find((t) => t.key === activeKey) || SOP_TABS[0];
-
-  const handleSelectSop = (nextKey: SopKey) => {
-    router.replace(`/docs/${nextKey}` as any);
-  };
+  const panduanKey = Array.isArray(slug) ? slug[slug.length - 1] : slug || "halal";
+  const panduan = DATA_REGULASI[panduanKey] || DATA_REGULASI["halal"];
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* Sticky Top Neobrutalist Navbar */}
-      <View style={styles.navbar}>
-        <View style={styles.navbarInner}>
-          <View style={styles.navLeft}>
-            <View style={styles.shadowBtnOuter}>
-              <View style={styles.shadowBtnBackdrop} />
-              <Pressable
-                style={({ pressed }) => [styles.navBackBtn, pressed && styles.btnPressed]}
-                onPress={() =>
-                  router.canGoBack() ? router.back() : router.replace("/")
-                }
-              >
-                <Ionicons name="arrow-back" size={14} color="#111111" />
-                <Text style={styles.navBtnText}>KEMBALI</Text>
-              </Pressable>
-            </View>
-
-            {!isCompact && (
-              <View style={styles.navBrandRow}>
-                <Image
-                  source={require("@/assets/images/petarasa-logo.png")}
-                  style={styles.navLogo}
-                  resizeMode="contain"
-                />
-                <Text style={styles.navBrandText}>PANDUAN REGULASI & SOP</Text>
-              </View>
-            )}
-          </View>
-
-          {!isCompact && (
-            <View style={styles.navSlugBadge}>
-              <Text style={styles.navSlugText}>/docs/{currentSlug}</Text>
-            </View>
-          )}
-        </View>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Pressable
+        style={styles.backRow}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       >
-        {/* SECTION 1: RINGKASAN REGULASI (Matches INSTRUKTUR Card in reference) */}
-        <Text style={styles.sectionHeading}>RINGKASAN REGULASI</Text>
+        <Ionicons name="arrow-back" size={20} color="#52B79B" />
+        <Text style={styles.backText}>Kembali ke Beranda</Text>
+      </Pressable>
 
-        <View style={styles.cardOuter}>
-          <View style={styles.cardShadowBackdrop} />
-          <View style={styles.card}>
-            <View
-              style={[
-                styles.summaryBody,
-                isCompact && styles.summaryBodyCompact,
-              ]}
-            >
-              <View style={styles.iconCircle}>
-                <Ionicons name={activeTabInfo.icon} size={30} color="#111111" />
-              </View>
+      <View style={styles.card}>
+        <Text style={styles.title}>{panduan.judul}</Text>
+        <View style={styles.kategoriChip}>
+          <Text style={styles.kategoriText}>Kategori: {panduan.kategori}</Text>
+        </View>
+        <Text style={styles.ringkasan}>{panduan.ringkasan}</Text>
 
-              <View style={styles.summaryInfoCol}>
-                <View style={styles.summaryTitleRow}>
-                  <Text style={styles.summaryTitle}>{panduan.judul}</Text>
-                  <View style={styles.kategoriBadge}>
-                    <Text style={styles.kategoriBadgeText}>{panduan.kategori}</Text>
-                  </View>
-                </View>
-
-                <Text style={styles.summaryMetaLine}>
-                  DOKUMEN SOP: {panduan.slug.toUpperCase()} • STANDAR ASESMEN PETARASA UMKM
-                </Text>
-
-                <Text style={styles.summaryDesc}>{panduan.ringkasan}</Text>
-              </View>
-            </View>
+        <Text style={styles.sectionTitle}>Poin-Poin Standar SOP Asesmen:</Text>
+        {panduan.isiLengkap.map((poin, idx) => (
+          <View key={idx} style={styles.poinItem}>
+            <Text style={styles.poinBullet}>•</Text>
+            <Text style={styles.poinText}>{poin}</Text>
           </View>
-        </View>
-
-        {/* SECTION 2: POIN STANDAR SOP (Matches PAPAN PERINGKAT PEMBELAJAR Card in reference) */}
-        <Text style={styles.sectionHeading}>POIN STANDAR SOP ASESMEN</Text>
-        <Text style={styles.sectionSubheading}>
-          Daftar indikator wajib yang menjadi dasar penilaian kelayakan dan higiene gerai UMKM.
-        </Text>
-
-        <View style={styles.cardOuter}>
-          <View style={styles.cardShadowBackdrop} />
-          <View style={styles.card}>
-            {/* Card Header + 3-Segment Switcher (HALAL | P-IRT | HIGIENE) */}
-            <View style={styles.tableCardHeader}>
-              <View>
-                <Text style={styles.tableCardTitle}>{panduan.judul}</Text>
-                <Text style={styles.tableCardMeta}>
-                  {panduan.isiLengkap.length} POIN STANDAR • KATEGORI: {panduan.kategori.toUpperCase()}
-                </Text>
-              </View>
-
-              <View style={styles.segmentGroup}>
-                {SOP_TABS.map((tab, idx) => {
-                  const isActive = tab.key === activeKey;
-                  const isLastTab = idx === SOP_TABS.length - 1;
-                  return (
-                    <Pressable
-                      key={tab.key}
-                      style={[
-                        styles.segmentBtn,
-                        !isLastTab && styles.segmentBtnDivider,
-                        isActive && styles.segmentBtnActive,
-                      ]}
-                      onPress={() => handleSelectSop(tab.key)}
-                    >
-                      <Text
-                        style={[
-                          styles.segmentBtnText,
-                          isActive && styles.segmentBtnTextActive,
-                        ]}
-                      >
-                        {tab.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Table Column Header Strip */}
-            <View style={styles.tableColHeader}>
-              <Text style={[styles.colHeaderText, styles.colIndex]}>#</Text>
-              <Text style={[styles.colHeaderText, styles.colCriteria]}>
-                KRITERIA & STANDAR ASESMEN
-              </Text>
-              {!isCompact && (
-                <View style={styles.colStatus}>
-                  <Text style={styles.colHeaderText}>STATUS</Text>
-                </View>
-              )}
-            </View>
-
-            {/* Table Rows */}
-            {panduan.isiLengkap.map((poin, idx) => {
-              const isLast = idx === panduan.isiLengkap.length - 1;
-              const cleanText = poin.replace(/^\d+\.\s*/, "");
-              return (
-                <View
-                  key={idx}
-                  style={[styles.tableRow, isLast && styles.tableRowLast]}
-                >
-                  <View style={styles.colIndex}>
-                    <View style={styles.rankSquare}>
-                      <Text style={styles.rankSquareText}>{idx + 1}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.colCriteria}>
-                    <Text style={styles.poinText}>{cleanText}</Text>
-                  </View>
-
-                  {!isCompact && (
-                    <View style={styles.colStatus}>
-                      <View style={styles.statusPill}>
-                        <Text style={styles.statusPillText}>WAJIB</Text>
-                      </View>
-                    </View>
-                  )}
-                </View>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Bottom CTA Button */}
-        <View style={styles.ctaOuter}>
-          <View style={styles.ctaShadow} />
-          <Pressable
-            style={({ pressed }) => [styles.backBtn, pressed && styles.btnPressed]}
-            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-          >
-            <Ionicons name="arrow-back" size={16} color="#111111" />
-            <Text style={styles.backBtnText}>KEMBALI KE BERANDA</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#F4F4F4" },
+  content: { padding: 16, maxWidth: 500, alignSelf: "center", width: "100%" },
+  backRow: { flexDirection: "row", alignItems: "center", marginBottom: 12, gap: 6 },
+  backText: { color: "#52B79B", fontWeight: "600", fontSize: 14 },
+  card: {
+    backgroundColor: "#ffffff",
+    padding: 20,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E4E6",
+  },
+  title: { fontSize: 18, fontWeight: "bold", color: "#2C3033", marginTop: 4 },
+  kategoriChip: {
+    backgroundColor: "#E6F4F1", // Background lembut (soft teal)
+    borderColor: "#B8E3D8",
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 16,
+    alignSelf: "flex-start",
+    marginTop: 6,
+    marginBottom: 6,
+  },
+  kategoriText: { fontSize: 12, color: "#1E6B56", fontWeight: "600" },
+  ringkasan: { fontSize: 13, color: "#74787C", marginVertical: 12, lineHeight: 18 },
+  sectionTitle: { fontSize: 14, fontWeight: "bold", color: "#2C3033", marginTop: 8, marginBottom: 8 },
+  poinItem: { flexDirection: "row", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: "#E2E4E6", gap: 8 },
+  poinBullet: { fontSize: 14, color: "#52B79B", fontWeight: "bold" },
+  poinText: { fontSize: 13, color: "#2C3033", flex: 1, lineHeight: 18 },
+});

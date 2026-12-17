@@ -1,121 +1,36 @@
-import React, { useState, useEffect } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useEffect } from "react";
+import { View, Text, StyleSheet, ScrollView, Image, Pressable, Platform, StatusBar } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  createUlasan,
-  followGerai,
-  getFollowerCountByGerai,
-  getUMKMById,
-  getUlasanByGeraiId,
-  isFollowingGerai,
-  unfollowGerai,
-} from "@/services/umkmService";
-import {
-  StoreReminderIds,
-  cancelStoreRemindersByGeraiId,
-  getStoreReminderRecord,
-  scheduleQuickStoreStatusPreview,
-  scheduleStoreOpenCloseReminders,
-} from "@/services/notificationService";
-import { useAuth } from "@/context/AuthContext";
-import { PushNotificationModal } from "@/components/PushNotificationModal";
-import { MenuPaginationBar } from "@/components/MenuPaginationBar";
-import { usePaginatedMenus } from "@/hooks/use-paginated-menus";
-import { UMKMKulinerData } from "@/types/umkm";
-import { UlasanKuliner } from "@/types/ulasan";
-import { styles } from "@/styles/detailStyles";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DAFTAR_UMKM_KULINER } from "@/data/umkmData";
+import { DAFTAR_ULASAN_KULINER } from "@/data/ulasanData";
 
 export default function DetailAuditScreen() {
+  const insets = useSafeAreaInsets();
+  // Safe area padding agar tombol tidak tertutup status bar / notch di handphone
+  const topPadding = Math.max(
+    (insets.top || (Platform.OS === "android" ? (StatusBar.currentHeight || 24) : 0)) + 16,
+    52
+  );
+
+  // Kriteria Modul 2: useLocalSearchParams() untuk membaca parameter URL dinamis (Hal 21-22)
   const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>();
   const router = useRouter();
-  const { user } = useAuth();
-  const { width } = useWindowDimensions();
-  const isCompact = width < 640;
 
-  const [gerai, setGerai] = useState<UMKMKulinerData | null>(null);
-  const [ulasanList, setUlasanList] = useState<UlasanKuliner[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const [newRating, setNewRating] = useState<number>(5);
-  const [newComment, setNewComment] = useState<string>("");
-  const [submittingReview, setSubmittingReview] = useState<boolean>(false);
-  const [notifModalOpen, setNotifModalOpen] = useState<boolean>(false);
-
-  const [isFollowing, setIsFollowing] = useState<boolean>(false);
-  const [followerCount, setFollowerCount] = useState<number>(0);
-  const [togglingFollow, setTogglingFollow] = useState<boolean>(false);
-  const [reminderRecord, setReminderRecord] = useState<StoreReminderIds | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(null), 4500);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
-
+  // State tab lokal yang tersinkronisasi dengan query parameter (default: "menu")
   const activeTab = tab || "menu";
-  const {
-    items: menuList,
-    totalCount: totalMenuCount,
-    totalPages: totalMenuPages,
-    page: menuPage,
-    pageSize: menuPageSize,
-    searchQuery: menuSearchQuery,
-    loading: loadingMenus,
-    setSearchQuery: setMenuSearchQuery,
-    goToPage: goToMenuPage,
-  } = usePaginatedMenus(id, 25);
 
-  useEffect(() => {
-    let isMounted = true;
-    if (!id) return;
-    setIsLoading(true);
-    setErrorMessage(null);
+  // Cari data kuliner berdasarkan ID dari dynamic route
+  const gerai = DAFTAR_UMKM_KULINER.find((item) => item.id === id) || DAFTAR_UMKM_KULINER[0];
 
-    Promise.all([
-      getUMKMById(id),
-      getUlasanByGeraiId(id),
-      user?.id ? isFollowingGerai(id, user.id) : Promise.resolve(false),
-      getFollowerCountByGerai(id),
-      getStoreReminderRecord(id),
-    ])
-      .then(([place, reviews, following, count, reminder]) => {
-        if (!isMounted) return;
-        setGerai(place);
-        setUlasanList(reviews);
-        setIsFollowing(following);
-        setFollowerCount(count);
-        setReminderRecord(reminder);
-      })
-      .catch((err: any) => {
-        if (!isMounted) return;
-        console.error("Gagal memuat detail gerai:", err);
-        setErrorMessage(err?.message || "Gagal memuat data gerai dari Supabase.");
-      })
-      .finally(() => {
-        if (!isMounted) return;
-        setIsLoading(false);
-      });
+  // Daftar menu populer untuk gerai ini
+  const menuList = gerai.menuPopuler || [];
 
-    return () => {
-      isMounted = false;
-    };
-  }, [id, user?.id]);
+  // Daftar ulasan pengguna untuk gerai ini
+  const ulasanList = DAFTAR_ULASAN_KULINER.filter((rev) => rev.geraiId === gerai.id);
 
+  // Hitung rata-rata rating ulasan
   const rataRataRating =
     ulasanList.length > 0
       ? (
@@ -123,6 +38,12 @@ export default function DetailAuditScreen() {
         ).toFixed(1)
       : "5.0";
 
+  // Kriteria Modul 2: useEffect() dengan Dependency Array (Hal 9-10)
+  useEffect(() => {
+    console.log(`[Modul 2] Memuat detail gerai: ${gerai.namaUsaha} (ID: ${id}, Tab: ${activeTab})`);
+  }, [id, activeTab]);
+
+  // Kriteria Modul 2: Navigasi dengan router.canGoBack() & router.back() (Hal 32, 34)
   const handleKembali = () => {
     if (router.canGoBack()) {
       router.back();
@@ -131,97 +52,12 @@ export default function DetailAuditScreen() {
     }
   };
 
+  // Kriteria Modul 2: router.setParams() untuk mengubah parameter URL tanpa reload (Hal 38)
   const gantiTab = (namaTab: string) => {
     router.setParams({ tab: namaTab });
   };
 
-  const handleToggleFollowGerai = async () => {
-    if (!gerai || !user?.id || togglingFollow) return;
-    setTogglingFollow(true);
-
-    try {
-      if (isFollowing) {
-        await unfollowGerai(gerai.id, user.id);
-        await cancelStoreRemindersByGeraiId(gerai.id);
-        setIsFollowing(false);
-        setReminderRecord(null);
-        setFollowerCount((prev) => Math.max(0, prev - 1));
-        setToastMessage(
-          `Berhenti mengikuti ${gerai.namaUsaha}. Jadwal notifikasi gerai ini telah dibatalkan.`
-        );
-      } else {
-        await followGerai(gerai.id, user.id);
-        const scheduleRes = await scheduleStoreOpenCloseReminders({
-          geraiId: gerai.id,
-          namaUsaha: gerai.namaUsaha,
-          jamBuka: gerai.jamBuka,
-          jamTutup: gerai.jamTutup,
-        });
-        setIsFollowing(true);
-        setReminderRecord(scheduleRes.record);
-        setFollowerCount((prev) => prev + 1);
-        setToastMessage(scheduleRes.message);
-      }
-    } catch (err: any) {
-      Alert.alert("Notifikasi Gerai", err?.message || "Gagal memperbarui status ikuti gerai.");
-    } finally {
-      setTogglingFollow(false);
-    }
-  };
-
-  const handleQuickStatusNotifPreview = async (status: "buka" | "tutup") => {
-    if (!gerai) return;
-    try {
-      const res = await scheduleQuickStoreStatusPreview({
-        geraiId: gerai.id,
-        namaUsaha: gerai.namaUsaha,
-        status,
-        delaySeconds: 5,
-      });
-      if (res.notificationId) {
-      }
-      setToastMessage(res.message);
-    } catch (err: any) {
-      setToastMessage(err?.message || "Gagal menjadwalkan notifikasi lokal.");
-    }
-  };
-
-  const handleKirimUlasan = async () => {
-    if (!gerai || !user) return;
-    const cleanText = newComment.trim();
-    if (!cleanText) {
-      if (Platform.OS !== "web") {
-        Alert.alert("Perhatian", "Tuliskan komentar ulasan Anda terlebih dahulu.");
-      }
-      return;
-    }
-
-    setSubmittingReview(true);
-    try {
-      const reviewerName =
-        user.user_metadata?.nama_lengkap ||
-        user.email?.split("@")[0] ||
-        "Pengguna petaRasa";
-
-      const created = await createUlasan({
-        geraiId: gerai.id,
-        userId: user.id,
-        emailPengulas: user.email || "user@petarasa.id",
-        namaPengulas: reviewerName,
-        ratingBintang: newRating,
-        isiUlasan: cleanText,
-      });
-
-      setUlasanList((prev) => [created, ...prev]);
-      setNewComment("");
-      setNewRating(5);
-    } catch (err: any) {
-      Alert.alert("Gagal Mengirim", err?.message || "Tidak dapat menyimpan ulasan.");
-    } finally {
-      setSubmittingReview(false);
-    }
-  };
-
+  // Helper render rating bintang
   const renderStars = (rating: number) => (
     <View style={styles.starsRow}>
       {[1, 2, 3, 4, 5].map((star) => (
@@ -229,506 +65,516 @@ export default function DetailAuditScreen() {
           key={star}
           name={star <= rating ? "star" : "star-outline"}
           size={13}
-          color="#111111"
+          color="#F59E0B"
         />
       ))}
     </View>
   );
 
+  // Helper format rupiah
   const formatRupiah = (nominal: number): string => {
     return "Rp " + nominal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   };
 
-  const activeHeaderTitle =
-    activeTab === "menu"
-      ? `MENU POPULER (${totalMenuCount.toLocaleString("id-ID")})`
-      : activeTab === "ulasan"
-      ? `ULASAN PENGGUNA (${ulasanList.length})`
-      : `MENU & ULASAN LENGKAP`;
-
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* Sticky Top Neobrutalist Navbar */}
-      <View style={styles.navbar}>
-        <View style={styles.navbarInner}>
-          <View style={styles.navLeft}>
-            <View style={styles.shadowBtnOuter}>
-              <View style={styles.shadowBtnBackdrop} />
-              <Pressable
-                style={({ pressed }) => [styles.navBackBtn, pressed && styles.btnPressed]}
-                onPress={handleKembali}
-              >
-                <Ionicons name="arrow-back" size={14} color="#111111" />
-                <Text style={styles.btnText}>KEMBALI</Text>
-              </Pressable>
-            </View>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.content, { paddingTop: topPadding }]}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Header Tombol Kembali (Dibuat agak ke bawah dan mudah dipencet) */}
+      <Pressable
+        style={styles.backButton}
+        onPress={handleKembali}
+        hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
+      >
+        <Ionicons name="arrow-back" size={18} color="#28735F" />
+        <Text style={styles.backText}>Kembali ke Dashboard</Text>
+      </Pressable>
 
-            {!isCompact && (
-              <View style={styles.navBrandRow}>
-                <Image
-                  source={require("@/assets/images/petarasa-logo.png")}
-                  style={styles.navLogo}
-                  resizeMode="contain"
-                />
-                <Text style={styles.navBrandText} numberOfLines={1}>
-                  DETAIL GERAI UMKM
-                </Text>
-              </View>
-            )}
+      {/* =========================================================================
+          1. GAMBAR RESTORAN (Sesuai Struktur Sketsa: Bagian Atas)
+          ========================================================================= */}
+      <Image
+        source={gerai.fotoLocal || { uri: gerai.fotoUrl }}
+        style={styles.bannerImage}
+        resizeMode="cover"
+      />
+
+      {/* =========================================================================
+          2. NAMA RESTORAN, LOKASI, KATEGORI, TAHUN BERDIRI (Sesuai Struktur: Bagian Tengah)
+          ========================================================================= */}
+      <View style={styles.card}>
+        <View style={styles.rowBetween}>
+          <Text style={styles.title}>{gerai.namaUsaha}</Text>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{gerai.kategori}</Text>
           </View>
+        </View>
 
-          {gerai && (
-            <View style={[styles.navRight, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
-              <View style={styles.shadowBtnOuter}>
-                <View style={styles.shadowBtnBackdrop} />
-                <Pressable
-                  style={({ pressed }) => [styles.navNotifBtn, pressed && styles.btnPressed]}
-                  onPress={() => {
-                    setNotifModalOpen(true);
-                  }}
-                >
-                  <Ionicons name="notifications-outline" size={14} color="#111111" />
-                  {!isCompact && <Text style={styles.btnText}>NOTIF</Text>}
-                </Pressable>
-              </View>
-            </View>
-          )}
+        <View style={styles.infoRow}>
+          <Ionicons name="location-sharp" size={15} color="#52B79B" style={styles.infoIcon} />
+          <Text style={styles.lokasiText}>{gerai.lokasiKota}</Text>
+        </View>
+
+        <View style={styles.infoRow}>
+          <Ionicons name="calendar-outline" size={15} color="#74787C" style={styles.infoIcon} />
+          <Text style={styles.founded}>Berdiri sejak tahun: {gerai.tahunBerdiri}</Text>
         </View>
       </View>
 
-      {toastMessage ? (
-        <View style={styles.toastBanner}>
-          <View style={styles.toastInner}>
-            <Ionicons name="notifications" size={15} color="#166534" />
-            <Text style={styles.toastText}>{toastMessage}</Text>
-            <Pressable onPress={() => setToastMessage(null)}>
-              <Ionicons name="close" size={15} color="#111111" />
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
-
-      {isLoading ? (
-        <View style={styles.scrollContent}>
-          <View style={styles.cardOuter}>
-            <View style={styles.cardShadowBackdrop} />
-            <View style={[styles.card, styles.stateCardBox]}>
-              <ActivityIndicator size="large" color="#52B79B" />
-              <Text style={styles.stateTitle}>MEMUAT DETAIL GERAI...</Text>
-              <Text style={styles.stateSubtitle}>
-                Mengambil profil usaha, daftar menu, dan ulasan dari database Supabase.
-              </Text>
-            </View>
-          </View>
-        </View>
-      ) : errorMessage || !gerai ? (
-        <View style={styles.scrollContent}>
-          <View style={styles.cardOuter}>
-            <View style={styles.cardShadowBackdrop} />
-            <View style={[styles.card, styles.stateCardBox]}>
-              <Ionicons name="alert-circle-outline" size={46} color="#DC2626" />
-              <Text style={styles.stateTitle}>GANGGUAN MEMUAT DATA</Text>
-              <Text style={styles.stateSubtitle}>
-                {errorMessage || "Data gerai kuliner tidak ditemukan di database."}
-              </Text>
-              <View style={[styles.shadowBtnOuter, { marginTop: 18 }]}>
-                <View style={styles.shadowBtnBackdrop} />
-                <Pressable
-                  style={({ pressed }) => [styles.primaryBtn, pressed && styles.btnPressed]}
-                  onPress={handleKembali}
-                >
-                  <Ionicons name="arrow-back" size={14} color="#111111" />
-                  <Text style={styles.btnText}>KEMBALI KE DASHBOARD</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </View>
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+      {/* =========================================================================
+          3. MENU POPULER & ULASAN PENGGUNA (Sesuai Struktur Sketsa: Bagian Bawah)
+          ========================================================================= */}
+      {/* Tab Switcher menggunakan router.setParams() (Kriteria Modul 2 Hal 38) */}
+      <View style={styles.tabSwitchContainer}>
+        <Pressable
+          style={[styles.tabSwitchBtn, activeTab === "menu" && styles.tabSwitchBtnActive]}
+          onPress={() => gantiTab("menu")}
         >
-          <View style={styles.cardOuter}>
-            <View style={styles.cardShadowBackdrop} />
-            <View style={styles.card}>
-              <View style={!isCompact ? styles.heroRowDesktop : undefined}>
-                {/* Store Banner Photo */}
-                <View style={[styles.bannerBox, !isCompact && styles.bannerBoxDesktop]}>
-                  <Image
-                    source={gerai.fotoLocal ? gerai.fotoLocal : { uri: gerai.fotoUrl }}
-                    style={styles.bannerImage}
-                    resizeMode="cover"
-                  />
-                  <View style={styles.bannerStatusOverlay}>
-                    <Text style={styles.bannerStatusText}>{gerai.statusKelayakan}</Text>
-                  </View>
-                </View>
-
-                {/* Identity Row */}
-                <View
-                  style={[
-                    styles.profileBody,
-                    !isCompact && styles.profileBodyDesktop,
-                    isCompact && styles.profileBodyCompact,
-                  ]}
-                >
-                  <View style={styles.profileInfoCol}>
-                    <View style={styles.titleRow}>
-                      <Text style={styles.storeTitle}>{gerai.namaUsaha}</Text>
-                      <View style={styles.categoryBadge}>
-                        <Text style={styles.categoryBadgeText}>{gerai.kategori}</Text>
-                      </View>
-                    </View>
-
-                    <Text style={styles.metaLine}>
-                      PEMILIK: {gerai.namaPemilik} • BERDIRI {gerai.tahunBerdiri}
-                      {gerai.sertifikatHalal ? " • HALAL" : ""}
-                    </Text>
-
-                    <Text style={styles.addressText}>{gerai.lokasiKota}</Text>
-
-                    <View style={styles.openStatusRow}>
-                      <View style={gerai.isBuka ? styles.openBadge : styles.closedBadge}>
-                        <Ionicons
-                          name={gerai.isBuka ? "checkmark-circle" : "close-circle"}
-                          size={12}
-                          color={gerai.isBuka ? "#166534" : "#991B1B"}
-                        />
-                        <Text style={gerai.isBuka ? styles.openBadgeText : styles.closedBadgeText}>
-                          {gerai.isBuka ? "SEDANG BUKA" : "SEDANG TUTUP"} • {gerai.jamBuka} -{" "}
-                          {gerai.jamTutup}
-                        </Text>
-                      </View>
-
-                      <View style={styles.followerCountBadge}>
-                        <Ionicons name="people-outline" size={12} color="#111111" />
-                        <Text style={styles.followerCountText}>{followerCount} PENGIKUT</Text>
-                      </View>
-                    </View>
-                  </View>
-                </View>
-              </View>
-
-              <View style={styles.followPanel}>
-                  <View style={styles.followPanelTop}>
-                    <View style={styles.shadowBtnOuter}>
-                      <View style={styles.shadowBtnBackdrop} />
-                      <Pressable
-                        style={({ pressed }) => [
-                          isFollowing ? styles.unfollowBtn : styles.primaryBtn,
-                          pressed && !togglingFollow && styles.btnPressed,
-                          togglingFollow && { opacity: 0.65 },
-                        ]}
-                        onPress={handleToggleFollowGerai}
-                        disabled={togglingFollow}
-                      >
-                        {togglingFollow ? (
-                          <ActivityIndicator size="small" color="#111111" />
-                        ) : (
-                          <Ionicons
-                            name={isFollowing ? "notifications-off-outline" : "notifications-outline"}
-                            size={15}
-                            color="#111111"
-                          />
-                        )}
-                        <Text style={styles.btnText}>
-                          {isFollowing ? "BERHENTI IKUTI" : "IKUTI GERAI"}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
-
-                  {isFollowing && (
-                    <View style={styles.quickTestRow}>
-                      <Pressable
-                        style={styles.quickTestBtn}
-                        onPress={() => handleQuickStatusNotifPreview("buka")}
-                      >
-                        <Ionicons name="sunny-outline" size={13} color="#166534" />
-                        <Text style={styles.quickTestText}>TES NOTIF BUKA (5 DTK)</Text>
-                      </Pressable>
-
-                      <Pressable
-                        style={styles.quickTestBtn}
-                        onPress={() => handleQuickStatusNotifPreview("tutup")}
-                      >
-                        <Ionicons name="moon-outline" size={13} color="#991B1B" />
-                        <Text style={styles.quickTestText}>TES NOTIF TUTUP (5 DTK)</Text>
-                      </Pressable>
-                    </View>
-                  )}
-                </View>
-            </View>
-          </View>
-
-          {/* SECTION 2: KATALOG MENU & ULASAN (Matches PAPAN PERINGKAT Card in reference) */}
-          <Text style={styles.sectionHeading}>KATALOG MENU & ULASAN</Text>
-          <Text style={styles.sectionSubheading}>
-            Telusuri daftar menu pilihan, baca ulasan pelanggan, atau lihat keseluruhan informasi gerai.
+          <Text style={[styles.tabSwitchText, activeTab === "menu" && styles.tabSwitchTextActive]}>
+            🍽️ Menu Populer ({menuList.length})
           </Text>
+        </Pressable>
+        <Pressable
+          style={[styles.tabSwitchBtn, activeTab === "ulasan" && styles.tabSwitchBtnActive]}
+          onPress={() => gantiTab("ulasan")}
+        >
+          <Text style={[styles.tabSwitchText, activeTab === "ulasan" && styles.tabSwitchTextActive]}>
+            ⭐ Ulasan ({ulasanList.length})
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[styles.tabSwitchBtn, activeTab === "semua" && styles.tabSwitchBtnActive]}
+          onPress={() => gantiTab("semua")}
+        >
+          <Text style={[styles.tabSwitchText, activeTab === "semua" && styles.tabSwitchTextActive]}>
+            📋 Semua
+          </Text>
+        </Pressable>
+      </View>
 
-          <View style={styles.cardOuter}>
-            <View style={styles.cardShadowBackdrop} />
-            <View style={styles.card}>
-              {/* Header + 3-Segment Switcher (MENU | ULASAN | SEMUA) */}
-              <View style={styles.tableCardHeader}>
-                <View>
-                  <Text style={styles.tableCardTitle}>{activeHeaderTitle}</Text>
-                  <Text style={styles.tableCardMeta}>
-                    {gerai.namaUsaha} • ★ {rataRataRating} / 5.0 ({ulasanList.length} Ulasan)
-                  </Text>
-                </View>
+      {/* --- KONTEN MENU POPULER --- */}
+      {(activeTab === "menu" || activeTab === "semua") && (
+        <View style={styles.card}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionHeader}>🍽️ Menu Populer</Text>
+            <Text style={styles.sectionSubtitle}>{menuList.length} Menu Pilihan</Text>
+          </View>
 
-                <View style={styles.segmentGroup}>
-                  <Pressable
-                    style={[
-                      styles.segmentBtn,
-                      styles.segmentBtnDivider,
-                      activeTab === "menu" && styles.segmentBtnActive,
-                    ]}
-                    onPress={() => gantiTab("menu")}
-                  >
-                    <Text
-                      style={[
-                        styles.segmentBtnText,
-                        activeTab === "menu" && styles.segmentBtnTextActive,
-                      ]}
-                    >
-                      MENU
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={[
-                      styles.segmentBtn,
-                      styles.segmentBtnDivider,
-                      activeTab === "ulasan" && styles.segmentBtnActive,
-                    ]}
-                    onPress={() => gantiTab("ulasan")}
-                  >
-                    <Text
-                      style={[
-                        styles.segmentBtnText,
-                        activeTab === "ulasan" && styles.segmentBtnTextActive,
-                      ]}
-                    >
-                      ULASAN
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={[
-                      styles.segmentBtn,
-                      activeTab === "semua" && styles.segmentBtnActive,
-                    ]}
-                    onPress={() => gantiTab("semua")}
-                  >
-                    <Text
-                      style={[
-                        styles.segmentBtnText,
-                        activeTab === "semua" && styles.segmentBtnTextActive,
-                      ]}
-                    >
-                      SEMUA
-                    </Text>
-                  </Pressable>
+          {menuList.length === 0 ? (
+            <Text style={styles.emptyText}>Belum ada data menu populer.</Text>
+          ) : (
+            menuList.map((item, index) => (
+              <View
+                key={item.id}
+                style={[
+                  styles.menuItem,
+                  index === menuList.length - 1 && styles.menuItemLast,
+                ]}
+              >
+                <View style={styles.menuInfo}>
+                  <View style={styles.menuTitleRow}>
+                    <Text style={styles.menuName}>{item.nama}</Text>
+                    {item.isFavorit && (
+                      <View style={styles.favoritBadge}>
+                        <Text style={styles.favoritText}>🔥 Favorit</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={styles.menuDesc}>{item.deskripsi}</Text>
+                  <Text style={styles.menuPrice}>{formatRupiah(item.harga)}</Text>
                 </View>
               </View>
-
-              {/* MENU SECTION */}
-              {(activeTab === "menu" || activeTab === "semua") && (
-                <>
-                  <MenuPaginationBar
-                    variant="brutalist"
-                    searchQuery={menuSearchQuery}
-                    onChangeSearch={setMenuSearchQuery}
-                    page={menuPage}
-                    pageSize={menuPageSize}
-                    totalCount={totalMenuCount}
-                    totalPages={totalMenuPages}
-                    loading={loadingMenus}
-                    onPageChange={goToMenuPage}
-                  />
-
-                  <View style={styles.tableColHeader}>
-                    <Text style={[styles.colHeaderText, styles.colName]}>NAMA MENU</Text>
-                    {!isCompact && (
-                      <Text style={[styles.colHeaderText, styles.colStatus]}>LABEL</Text>
-                    )}
-                    <View style={styles.colPrice}>
-                      <Text style={styles.colHeaderText}>HARGA</Text>
-                    </View>
-                  </View>
-
-                  {menuList.length === 0 ? (
-                    <View style={styles.emptyBox}>
-                      <Text style={styles.emptyText}>
-                        {loadingMenus
-                          ? "MEMUAT MENU..."
-                          : menuSearchQuery
-                            ? "TIDAK ADA MENU YANG COCOK DENGAN PENCARIAN ANDA."
-                            : "BELUM ADA DATA MENU UNTUK GERAI INI."}
-                      </Text>
-                    </View>
-                  ) : (
-                    menuList.map((item, index) => {
-                      const isLast = index === menuList.length - 1;
-                      return (
-                        <View
-                          key={item.id}
-                          style={[
-                            styles.tableRow,
-                            isLast && activeTab === "menu" && styles.tableRowLast,
-                          ]}
-                        >
-                          <View style={styles.colName}>
-                            <Text style={styles.menuName}>{item.nama}</Text>
-                            {item.deskripsi ? (
-                              <Text style={styles.menuDesc} numberOfLines={2}>
-                                {item.deskripsi}
-                              </Text>
-                            ) : null}
-                          </View>
-
-                          {!isCompact && (
-                            <View style={styles.colStatus}>
-                              {item.isFavorit ? (
-                                <View style={styles.favoritBadge}>
-                                  <Text style={styles.favoritText}>FAVORIT</Text>
-                                </View>
-                              ) : (
-                                <View style={styles.regularBadge}>
-                                  <Text style={styles.regularText}>REGULER</Text>
-                                </View>
-                              )}
-                            </View>
-                          )}
-
-                          <View style={styles.colPrice}>
-                            <Text style={styles.menuPrice}>{formatRupiah(item.harga)}</Text>
-                          </View>
-                        </View>
-                      );
-                    })
-                  )}
-                </>
-              )}
-
-              {/* ULASAN SECTION */}
-              {(activeTab === "ulasan" || activeTab === "semua") && (
-                <>
-                  <View style={styles.tableColHeader}>
-                    <Text style={[styles.colHeaderText, { flex: 1 }]}>
-                      ULASAN PENGGUNA ({ulasanList.length}) • RATING ★ {rataRataRating} / 5.0
-                    </Text>
-                  </View>
-
-                  <View style={styles.reviewSectionBody}>
-                    {/* New Review Form */}
-                    <View style={styles.reviewFormBox}>
-                      <Text style={styles.reviewFormTitle}>TULIS ULASAN BARU</Text>
-                      <View style={styles.starPickerRow}>
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <Pressable key={star} onPress={() => setNewRating(star)} hitSlop={6}>
-                            <Ionicons
-                              name={star <= newRating ? "star" : "star-outline"}
-                              size={20}
-                              color="#111111"
-                            />
-                          </Pressable>
-                        ))}
-                        <Text style={styles.starCountLabel}>({newRating} / 5)</Text>
-                      </View>
-
-                      <TextInput
-                        style={styles.reviewInput}
-                        placeholder="Bagikan pengalaman rasa & kebersihan gerai..."
-                        placeholderTextColor="#74787C"
-                        value={newComment}
-                        onChangeText={setNewComment}
-                        multiline
-                      />
-
-                      <View style={styles.shadowBtnOuter}>
-                        <View style={styles.shadowBtnBackdrop} />
-                        <Pressable
-                          style={({ pressed }) => [
-                            styles.primaryBtn,
-                            pressed && !submittingReview && styles.btnPressed,
-                            submittingReview && { opacity: 0.65 },
-                          ]}
-                          onPress={handleKirimUlasan}
-                          disabled={submittingReview}
-                        >
-                          {submittingReview ? (
-                            <ActivityIndicator size="small" color="#111111" />
-                          ) : (
-                            <>
-                              <Text style={styles.btnText}>KIRIM ULASAN</Text>
-                              <Ionicons name="arrow-forward" size={14} color="#111111" />
-                            </>
-                          )}
-                        </Pressable>
-                      </View>
-                    </View>
-
-                    {/* Review List */}
-                    {ulasanList.length === 0 ? (
-                      <View style={styles.emptyBox}>
-                        <Ionicons name="chatbubbles-outline" size={32} color="#74787C" />
-                        <Text style={styles.emptyText}>BELUM ADA ULASAN UNTUK GERAI INI.</Text>
-                      </View>
-                    ) : (
-                      ulasanList.map((rev) => (
-                          <View key={rev.id} style={styles.reviewCardItem}>
-                            <View style={styles.reviewHeader}>
-                              <View style={styles.reviewerAvatar}>
-                                <Text style={styles.reviewerAvatarText}>
-                                  {rev.namaPengulas.charAt(0).toUpperCase()}
-                                </Text>
-                              </View>
-                              <View style={{ flex: 1 }}>
-                                <Text style={styles.reviewerName}>{rev.namaPengulas}</Text>
-                                <View style={styles.reviewMetaRow}>
-                                  {renderStars(rev.ratingBintang)}
-                                  <Text style={styles.reviewDate}>• {rev.tanggalUlasan}</Text>
-                                </View>
-                              </View>
-                            </View>
-
-                            <Text style={styles.reviewContent}>{rev.isiUlasan}</Text>
-
-                            {rev.threadBalasan && rev.threadBalasan.length > 0 && (
-                              <View style={styles.replyBox}>
-                                {rev.threadBalasan.map((reply) => (
-                                  <View key={reply.id} style={styles.replyItem}>
-                                    <View style={styles.replyHeader}>
-                                      <Ionicons name="storefront" size={12} color="#111111" />
-                                      <Text style={styles.replySender}>{reply.pengirimNama}</Text>
-                                    </View>
-                                    <Text style={styles.replyText}>{reply.teksPesan}</Text>
-                                    <Text style={styles.replyTime}>{reply.waktuKirim}</Text>
-                                  </View>
-                                ))}
-                              </View>
-                            )}
-                          </View>
-                      ))
-                    )}
-                  </View>
-                </>
-              )}
-            </View>
-          </View>
-        </ScrollView>
+            ))
+          )}
+        </View>
       )}
 
-      <PushNotificationModal
-        visible={notifModalOpen}
-        onClose={() => setNotifModalOpen(false)}
-      />
-    </SafeAreaView>
+      {/* --- KONTEN ULASAN PENGGUNA --- */}
+      {(activeTab === "ulasan" || activeTab === "semua") && (
+        <View style={styles.card}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionHeader}>⭐ Ulasan Pengguna</Text>
+            <View style={styles.ratingBadge}>
+              <Ionicons name="star" size={13} color="#F59E0B" />
+              <Text style={styles.ratingBadgeText}>{rataRataRating} / 5.0</Text>
+            </View>
+          </View>
+
+          {ulasanList.length === 0 ? (
+            <View style={styles.emptyUlasanBox}>
+              <Ionicons name="chatbubbles-outline" size={32} color="#9DA1A5" />
+              <Text style={styles.emptyText}>Belum ada ulasan untuk gerai ini.</Text>
+            </View>
+          ) : (
+            ulasanList.map((rev, index) => (
+              <View
+                key={rev.id}
+                style={[
+                  styles.reviewItem,
+                  index === ulasanList.length - 1 && styles.reviewItemLast,
+                ]}
+              >
+                {/* Header Ulasan: Avatar + Nama Pengulas + Bintang + Tanggal */}
+                <View style={styles.reviewHeader}>
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>
+                      {rev.namaPengulas.charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={styles.reviewerName}>{rev.namaPengulas}</Text>
+                    <View style={styles.reviewMetaRow}>
+                      {renderStars(rev.ratingBintang)}
+                      <Text style={styles.reviewDate}>• {rev.tanggalUlasan}</Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Teks Ulasan */}
+                <Text style={styles.reviewContent}>{rev.isiUlasan}</Text>
+
+                {/* Balasan Resmi Pemilik Gerai (Thread Balasan) */}
+                {rev.threadBalasan && rev.threadBalasan.length > 0 && (
+                  <View style={styles.replyBox}>
+                    {rev.threadBalasan.map((reply) => (
+                      <View key={reply.id} style={styles.replyItem}>
+                        <View style={styles.replyHeader}>
+                          <Ionicons name="storefront" size={12} color="#28735F" />
+                          <Text style={styles.replySender}>{reply.pengirimNama}</Text>
+                        </View>
+                        <Text style={styles.replyText}>{reply.teksPesan}</Text>
+                        <Text style={styles.replyTime}>{reply.waktuKirim}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+            ))
+          )}
+        </View>
+      )}
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#F4F4F4",
+  },
+  content: {
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+    maxWidth: 500,
+    width: "100%",
+    alignSelf: "center",
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: "#ffffff",
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 24,
+    marginBottom: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#E2E4E6",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+  },
+  backText: {
+    color: "#28735F",
+    fontWeight: "700",
+    fontSize: 13,
+  },
+  bannerImage: {
+    width: "100%",
+    height: 200,
+    borderRadius: 14,
+    marginBottom: 16,
+    resizeMode: "cover",
+    backgroundColor: "#EAEAEA",
+  },
+  card: {
+    backgroundColor: "#ffffff",
+    padding: 16,
+    borderRadius: 14,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#E2E4E6",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+  },
+  rowBetween: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#2C3033",
+    flex: 1,
+    marginRight: 8,
+  },
+  badge: {
+    backgroundColor: "#EEF9F5",
+    borderColor: "#C1EBDE",
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  badgeText: {
+    fontSize: 12,
+    color: "#3D967D",
+    fontWeight: "600",
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 6,
+  },
+  infoIcon: {
+    marginRight: 6,
+  },
+  lokasiText: {
+    fontSize: 13,
+    color: "#74787C",
+    flex: 1,
+  },
+  founded: {
+    fontSize: 12,
+    color: "#9DA1A5",
+  },
+
+  // Tab Switcher Styles
+  tabSwitchContainer: {
+    flexDirection: "row",
+    marginBottom: 16,
+    backgroundColor: "#EAEAEA",
+    borderRadius: 10,
+    padding: 3,
+    gap: 4,
+  },
+  tabSwitchBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    alignItems: "center",
+    borderRadius: 8,
+  },
+  tabSwitchBtnActive: {
+    backgroundColor: "#52B79B",
+    elevation: 1,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+  },
+  tabSwitchText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#74787C",
+  },
+  tabSwitchTextActive: {
+    color: "#ffffff",
+    fontWeight: "bold",
+  },
+
+  // Section Headers
+  sectionHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 14,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+  },
+  sectionHeader: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#2C3033",
+  },
+  sectionSubtitle: {
+    fontSize: 12,
+    color: "#74787C",
+  },
+
+  // Menu List Styles
+  menuItem: {
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+  },
+  menuItemLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
+  },
+  menuInfo: {
+    flex: 1,
+  },
+  menuTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  menuName: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#2C3033",
+    flex: 1,
+  },
+  favoritBadge: {
+    backgroundColor: "#FFF3E0",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginLeft: 6,
+  },
+  favoritText: {
+    fontSize: 10,
+    color: "#E65100",
+    fontWeight: "600",
+  },
+  menuDesc: {
+    fontSize: 12,
+    color: "#74787C",
+    marginTop: 3,
+    lineHeight: 17,
+  },
+  menuPrice: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: "#52B79B",
+    marginTop: 4,
+  },
+
+  // Review List Styles
+  ratingBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    gap: 4,
+  },
+  ratingBadgeText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: "#B45309",
+  },
+  reviewItem: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+  },
+  reviewItemLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
+  },
+  reviewHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#EEF9F5",
+    borderWidth: 1,
+    borderColor: "#C1EBDE",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  avatarText: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#28735F",
+  },
+  reviewerName: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: "#2C3033",
+  },
+  reviewMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 2,
+    gap: 4,
+  },
+  starsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  reviewDate: {
+    fontSize: 11,
+    color: "#9DA1A5",
+  },
+  reviewContent: {
+    fontSize: 13,
+    color: "#475569",
+    lineHeight: 19,
+    marginTop: 4,
+  },
+
+  // Thread Reply Styles
+  replyBox: {
+    marginTop: 8,
+    backgroundColor: "#EEF9F5",
+    borderColor: "#C1EBDE",
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 10,
+  },
+  replyItem: {
+    marginTop: 2,
+  },
+  replyHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginBottom: 3,
+  },
+  replySender: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: "#28735F",
+  },
+  replyText: {
+    fontSize: 12,
+    color: "#28735F",
+    lineHeight: 17,
+  },
+  replyTime: {
+    fontSize: 10,
+    color: "#6FA596",
+    marginTop: 3,
+  },
+
+  // Empty State Styles
+  emptyText: {
+    fontSize: 13,
+    color: "#9DA1A5",
+    textAlign: "center",
+    paddingVertical: 12,
+  },
+  emptyUlasanBox: {
+    alignItems: "center",
+    paddingVertical: 16,
+  },
+});
