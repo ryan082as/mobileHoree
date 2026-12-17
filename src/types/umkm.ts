@@ -23,13 +23,10 @@ export interface MenuPopulerItem {
   harga: number;
   isFavorit?: boolean;
   fotoUrl?: string;
-  isVirtual?: boolean;
 }
 
 export interface UMKMKulinerData {
   id: string;
-  userId?: string;
-  isSeed?: boolean;
   namaUsaha: string;
   namaPemilik: string;
   kategori: Exclude<KategoriKuliner, 'Semua'>;
@@ -54,10 +51,6 @@ export interface UMKMKulinerData {
   statusKelayakan: StatusKelayakan;
   skorAspek: SkorAspekKuliner;
   rekomendasiAsesor: string;
-
-  isBuka: boolean;
-  jamBuka: string;
-  jamTutup: string;
 }
 
 export interface RingkasanStatistikKuliner {

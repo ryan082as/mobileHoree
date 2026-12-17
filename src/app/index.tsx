@@ -1,6 +1,7 @@
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Image,
   Pressable,
@@ -8,25 +9,17 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 
-import { KategoriKuliner, UMKMKulinerData } from "@/types/umkm";
-import { getDaftarUMKM, getFollowedGeraiIds } from "@/services/umkmService";
-import { useAuth } from "@/context/AuthContext";
-import { PushNotificationModal } from "@/components/PushNotificationModal";
+import {
+  KategoriKuliner,
+  RingkasanStatistikKuliner,
+  UMKMKulinerData,
+} from "@/types/umkm";
+import { getDaftarUMKM, fetchAllUMKMFromAPI } from "@/services/umkmService";
 import { styles } from "@/styles/umkmStyles";
-
-type SortMode = "skor" | "az" | "za";
-
-const SORT_LABELS: Record<SortMode, string> = {
-  skor: "SKOR TERTINGGI",
-  az: "A - Z",
-  za: "Z - A",
-};
 
 const KATEGORI_KULINER_LIST: KategoriKuliner[] = [
   "Semua",
@@ -38,106 +31,83 @@ const KATEGORI_KULINER_LIST: KategoriKuliner[] = [
   "Katering",
 ];
 
-interface CatalogToolbarProps {
+interface SearchHeaderProps {
   searchQuery: string;
   setSearchQuery: (q: string) => void;
-  sortMode: SortMode;
-  setSortMode: (mode: SortMode) => void;
-  showSortMenu: boolean;
-  setShowSortMenu: React.Dispatch<React.SetStateAction<boolean>>;
   selectedCategory: KategoriKuliner;
   setSelectedCategory: (cat: KategoriKuliner) => void;
   filteredCount: number;
   totalCount: number;
-  displayUserName: string;
-  isStoreOwner: boolean;
-  isCompact: boolean;
+  onOpenSop: () => void;
+  onOpenTeam: () => void;
+  onOpenLogin: () => void;
 }
 
-function CatalogToolbar({
+function SearchHeader({
   searchQuery,
   setSearchQuery,
-  sortMode,
-  setSortMode,
-  showSortMenu,
-  setShowSortMenu,
   selectedCategory,
   setSelectedCategory,
   filteredCount,
   totalCount,
-  displayUserName,
-  isStoreOwner,
-  isCompact,
-}: CatalogToolbarProps) {
+  onOpenSop,
+  onOpenTeam,
+  onOpenLogin,
+}: SearchHeaderProps) {
   return (
-    <View style={{ zIndex: 30 }}>
-      {/* 1. Search Input + Sort Button Row */}
-      <View style={[styles.toolbarRow, isCompact && styles.toolbarRowCompact]}>
-        <View style={styles.searchBox}>
-          <Ionicons name="search" size={18} color="#74787C" />
-          <TextInput
-            placeholder="Cari kedai kuliner, pemilik, atau kota..."
-            placeholderTextColor="#74787C"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            style={styles.searchInput}
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
-          {searchQuery.length > 0 && (
-            <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
-              <Ionicons name="close-circle" size={18} color="#74787C" />
-            </Pressable>
-          )}
-        </View>
-
-        <View style={styles.sortWrapper}>
-          <View style={styles.sortBtnOuter}>
-            <View style={styles.sortBtnShadow} />
-            <Pressable
-              style={({ pressed }) => [styles.sortBtn, pressed && styles.btnPressed]}
-              onPress={() => setShowSortMenu((prev) => !prev)}
-            >
-              <Text style={styles.sortBtnText}>URUTKAN: {SORT_LABELS[sortMode]}</Text>
-              <Ionicons
-                name={showSortMenu ? "chevron-up" : "chevron-down"}
-                size={15}
-                color="#111111"
-              />
-            </Pressable>
+    <View>
+      <View style={styles.headerContainer}>
+        <View style={styles.headerTopRow}>
+          <View style={styles.headerBadge}>
+            <Text style={styles.headerBadgeText}>petaRasa</Text>
           </View>
 
-          {showSortMenu && (
-            <View style={styles.sortDropdown}>
-              {(["skor", "az", "za"] as SortMode[]).map((mode) => {
-                const active = sortMode === mode;
-                return (
-                  <Pressable
-                    key={mode}
-                    style={[
-                      styles.sortOptionItem,
-                      active && styles.sortOptionItemActive,
-                    ]}
-                    onPress={() => {
-                      setSortMode(mode);
-                      setShowSortMenu(false);
-                    }}
-                  >
-                    <Text style={styles.sortOptionText}>{SORT_LABELS[mode]}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
+          <View style={styles.authButtonsRow}>
+            <Pressable style={styles.authBtn} onPress={onOpenSop}>
+              <Ionicons name="book-outline" size={14} color="#ffffff" />
+              <Text style={styles.authBtnText}>SOP</Text>
+            </Pressable>
+
+            <Pressable style={styles.authBtn} onPress={onOpenTeam}>
+              <Ionicons name="people-outline" size={14} color="#ffffff" />
+              <Text style={styles.authBtnText}>Tim</Text>
+            </Pressable>
+
+            <Pressable style={styles.authBtn} onPress={onOpenLogin}>
+              <Ionicons name="log-in-outline" size={14} color="#ffffff" />
+              <Text style={styles.authBtnText}>Login</Text>
+            </Pressable>
+          </View>
         </View>
+
+        <Text style={styles.headerTitle}>petaRasa</Text>
+        <Text style={styles.headerSubtitle}>
+          Petunjuk Pasti Kuliner Pilihan.
+        </Text>
       </View>
 
-      {/* 2. Category Filter Chips */}
+      <View style={styles.searchWrapper}>
+        <Ionicons name="search" size={18} color="#74787C" />
+        <TextInput
+          placeholder="Cari kedai, produk kuliner, atau kota..."
+          placeholderTextColor="#9DA1A5"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          style={styles.searchInput}
+          autoCorrect={false}
+          autoCapitalize="none"
+        />
+        {searchQuery.length > 0 && (
+          <Pressable onPress={() => setSearchQuery("")}>
+            <Ionicons name="close-circle" size={18} color="#74787C" />
+          </Pressable>
+        )}
+      </View>
+
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.categoryScroll}
-        contentContainerStyle={styles.categoryScrollContent}
       >
         {KATEGORI_KULINER_LIST.map((item) => {
           const isSelected = selectedCategory === item;
@@ -147,13 +117,13 @@ function CatalogToolbar({
               onPress={() => setSelectedCategory(item)}
               style={[
                 styles.categoryChip,
-                isSelected && styles.categoryChipActive,
+                isSelected && { backgroundColor: "#52B79B" },
               ]}
             >
               <Text
                 style={[
                   styles.categoryChipText,
-                  isSelected && styles.categoryChipTextActive,
+                  isSelected && { color: "#ffffff" },
                 ]}
               >
                 {item}
@@ -162,6 +132,13 @@ function CatalogToolbar({
           );
         })}
       </ScrollView>
+
+      <View style={styles.sectionTitleRow}>
+        <Text style={styles.sectionTitle}>Daftar Hasil Audit Kuliner</Text>
+        <Text style={styles.sectionCount}>
+          Menampilkan {filteredCount} dari {totalCount} gerai
+        </Text>
+      </View>
     </View>
   );
 }
@@ -169,8 +146,9 @@ function CatalogToolbar({
 function ListFooter() {
   return (
     <View style={styles.footerBox}>
+      <Text style={styles.footerText}>Praktikum Pemrograman Mobile</Text>
       <Text style={styles.footerSubtext}>
-        © 2026 PetaRasa UMKM • Kebijakan Privasi • Syarat Ketentuan
+        Laboratorium Informatika • Universitas Muhammadiyah Malang
       </Text>
     </View>
   );
@@ -178,410 +156,198 @@ function ListFooter() {
 
 export default function Index() {
   const router = useRouter();
-  const { user, isStoreOwner } = useAuth();
-  const { width } = useWindowDimensions();
-
-  const isDesktopNav = width >= 768;
-  const isCompactToolbar = width < 640;
-  const numColumns = width >= 1060 ? 4 : width >= 760 ? 3 : width >= 520 ? 2 : 1;
-  const horizontalPadding = width < 520 ? 16 : 20;
-  const innerWidth = Math.min(width, 1180) - horizontalPadding * 2;
-  const gridGap = 18;
-  const cardWidth =
-    numColumns === 1
-      ? innerWidth
-      : Math.floor((innerWidth - gridGap * (numColumns - 1)) / numColumns);
 
   const [allUMKM, setAllUMKM] = useState<UMKMKulinerData[]>([]);
-  const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
-  const [notifModalOpen, setNotifModalOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [sortMode, setSortMode] = useState<SortMode>("skor");
-  const [showSortMenu, setShowSortMenu] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<KategoriKuliner>("Semua");
   const [filteredUMKM, setFilteredUMKM] = useState<UMKMKulinerData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const hasLoadedRef = useRef(false);
 
-  const loadData = useCallback(
-    async (backgroundRefresh = false) => {
-      if (backgroundRefresh) setIsRefreshing(true);
-      else setIsLoading(true);
-      setErrorMessage(null);
+  useEffect(() => {
+    loadData();
+  }, []);
 
-      try {
-        const [data, followed] = await Promise.all([
-          getDaftarUMKM(),
-          user?.id ? getFollowedGeraiIds(user.id) : Promise.resolve([]),
-        ]);
-        setAllUMKM(data);
-        setFollowedIds(new Set(followed));
-        hasLoadedRef.current = true;
-      } catch (err: any) {
-        console.error("Gagal memuat data Supabase:", err);
-        setErrorMessage(err?.message || "Gagal menghubungi database Supabase.");
-      } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
-      }
-    },
-    [user?.id]
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      loadData(hasLoadedRef.current);
-    }, [loadData])
-  );
+  async function loadData(forceRefresh = false) {
+    if (forceRefresh) setIsRefreshing(true);
+    else setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const data = forceRefresh ? await fetchAllUMKMFromAPI() : await getDaftarUMKM();
+      setAllUMKM(data);
+    } catch (err: any) {
+      console.error("Gagal memuat data API:", err);
+      setErrorMessage(err.message || "Gagal menghubungi server API eksternal.");
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }
 
   useEffect(() => {
     const hasil = allUMKM.filter((item) => {
       const matchCategory =
         selectedCategory === "Semua" || item.kategori === selectedCategory;
-      const q = searchQuery.trim().toLowerCase();
       const matchSearch =
-        !q ||
-        item.namaUsaha.toLowerCase().includes(q) ||
-        item.namaPemilik.toLowerCase().includes(q) ||
-        item.lokasiKota.toLowerCase().includes(q);
+        item.namaUsaha.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.namaPemilik.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.lokasiKota.toLowerCase().includes(searchQuery.toLowerCase());
       return matchCategory && matchSearch;
     });
-
-    const sorted = [...hasil].sort((a, b) => {
-      if (sortMode === "az") return a.namaUsaha.localeCompare(b.namaUsaha);
-      if (sortMode === "za") return b.namaUsaha.localeCompare(a.namaUsaha);
-      return b.skorTotal - a.skorTotal;
-    });
-
-    setFilteredUMKM(sorted);
-  }, [searchQuery, selectedCategory, sortMode, allUMKM]);
+    setFilteredUMKM(hasil);
+  }, [searchQuery, selectedCategory, allUMKM]);
 
   function getStatusBadge(skor: number) {
     if (skor >= 85) {
       return {
         label: "Sangat Layak",
-        bgBadge: "#52B79B",
-        textBadge: "#111111",
+        bgBadge: "#EEF9F5",
+        textBadge: "#28735F",
+        barColor: "#52B79B",
+        icon: "checkmark-done-circle" as const,
       };
     } else if (skor >= 70) {
       return {
         label: "Cukup Layak",
-        bgBadge: "#E4E6E8",
-        textBadge: "#111111",
+        bgBadge: "#F0F2F3",
+        textBadge: "#53585C",
+        barColor: "#74787C",
+        icon: "checkmark-circle" as const,
       };
     } else if (skor >= 55) {
       return {
-        label: "Pembinaan",
-        bgBadge: "#74787C",
-        textBadge: "#F4F4F4",
+        label: "Perlu Pembinaan",
+        bgBadge: "#fef3c7",
+        textBadge: "#b45309",
+        barColor: "#f59e0b",
+        icon: "alert-circle" as const,
       };
     } else {
       return {
         label: "Risiko Tinggi",
-        bgBadge: "#FEE2E2",
-        textBadge: "#991B1B",
+        bgBadge: "#fee2e2",
+        textBadge: "#b91c1c",
+        barColor: "#ef4444",
+        icon: "close-circle" as const,
       };
     }
   }
 
-  const displayUserName =
-    user?.user_metadata?.nama_lengkap ||
-    user?.email?.split("@")[0] ||
-    "Pengguna";
-
   const renderUMKMCard = ({ item }: { item: UMKMKulinerData }) => {
-    const clampedScore = Math.min(100, Math.max(0, item.skorTotal));
-    const ratingValue = clampedScore / 20;
-    const starRating = ratingValue.toFixed(1);
+    const status = getStatusBadge(item.skorTotal);
 
     return (
-      <View style={[styles.cardOuter, { width: cardWidth }]}>
-        <View style={styles.cardShadowBackdrop} />
+      <Pressable
+        style={styles.card}
+        onPress={() => router.push(`/umkm/${item.id}`)}
+      >
+        <Image source={{ uri: item.fotoUrl }} style={styles.cardImage} />
 
-        <View style={styles.card}>
-          {/* Top Thumbnail */}
-          <Pressable
-            style={styles.cardImageBox}
-            onPress={() => router.push(`/umkm/${item.id}`)}
-          >
-            <Image
-              source={item.fotoLocal ? item.fotoLocal : { uri: item.fotoUrl }}
-              style={styles.cardImage}
-              resizeMode="cover"
-            />
+        <View style={styles.cardBody}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.businessName} numberOfLines={1}>
+              {item.namaUsaha}
+            </Text>
+            <View style={styles.categoryBadge}>
+              <Text style={styles.categoryBadgeText}>kategori: {item.kategori}</Text>
+            </View>
+          </View>
+
+          <Text style={styles.lokasiText} numberOfLines={1}>
+            lokasi : {item.lokasiKota}
+          </Text>
+
+          <View style={styles.penilaianRow}>
+            <Text style={styles.penilaianText}>penilaian ⭐</Text>
             <View
               style={[
-                styles.cardOpenCorner,
-                item.isBuka ? styles.cardOpenCornerOpen : styles.cardOpenCornerClosed,
+                styles.scoreBadgeContainer,
+                { backgroundColor: status.bgBadge, marginLeft: 8 },
               ]}
             >
-              <Ionicons
-                name={item.isBuka ? "checkmark-circle" : "close-circle"}
-                size={11}
-                color={item.isBuka ? "#166534" : "#991B1B"}
-              />
-              <Text
-                style={
-                  item.isBuka ? styles.cardOpenCornerTextOpen : styles.cardOpenCornerTextClosed
-                }
-              >
-                {item.isBuka ? "BUKA" : "TUTUP"}
+              <Text style={[styles.scoreBadgeText, { color: status.textBadge }]}>
+                {item.skorTotal}/100 ({status.label})
               </Text>
-            </View>
-          </Pressable>
-
-          {/* Body */}
-          <View style={styles.cardBody}>
-            <View>
-              <View style={styles.cardTopBlock}>
-                <View style={styles.cardTitleRow}>
-                  <Text style={styles.businessName} numberOfLines={2}>
-                    {item.namaUsaha}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Rating & Bintang */}
-              <View style={styles.progressSection}>
-                <View style={styles.progressHeaderRow}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
-                    {[1, 2, 3, 4, 5].map((idx) => {
-                      const iconName =
-                        ratingValue >= idx
-                          ? "star"
-                          : ratingValue >= idx - 0.5
-                          ? "star-half"
-                          : "star-outline";
-                      return (
-                        <Ionicons
-                          key={idx}
-                          name={iconName}
-                          size={15}
-                          color="#F59E0B"
-                        />
-                      );
-                    })}
-                    <Text style={[styles.progressPercentText, { marginLeft: 5 }]}>
-                      {starRating}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* Metadata Outline Tags */}
-              <View style={styles.tagsContainer}>
-                <View style={styles.metaTag}>
-                  <Text style={styles.metaTagText} numberOfLines={1}>
-                    {item.kategori}
-                  </Text>
-                </View>
-                {followedIds.has(item.id) && (
-                  <View style={styles.metaTagFollowed}>
-                    <Ionicons name="notifications" size={10} color="#111111" />
-                    <Text style={styles.metaTagFollowedText}>DIIKUTI</Text>
-                  </View>
-                )}
-              </View>
-            </View>
-
-            {/* Bottom Action CTA Button */}
-            <View style={styles.cardBtnOuter}>
-              <View style={styles.cardBtnShadow} />
-              <Pressable
-                style={({ pressed }) => [
-                  styles.cardBtn,
-                  pressed && styles.btnPressed,
-                ]}
-                onPress={() => router.push(`/umkm/${item.id}`)}
-              >
-                <Text style={styles.cardBtnText}>LIHAT DETAIL</Text>
-                <Ionicons name="arrow-forward" size={14} color="#111111" />
-              </Pressable>
             </View>
           </View>
         </View>
-      </View>
+      </Pressable>
     );
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* Sticky Top Navbar */}
-      <View style={styles.navbar}>
-        <View style={styles.navbarInner}>
-          <Pressable
-            style={styles.navbarBrand}
-            onPress={() => {
-              setSelectedCategory("Semua");
-              setSearchQuery("");
-            }}
-          >
-            <Image
-              source={require("@/assets/images/petarasa-logo.png")}
-              style={styles.navbarLogo}
-              resizeMode="contain"
-            />
-            <Text style={styles.navbarBrandText} numberOfLines={1}>
-              {isDesktopNav ? "PETARASA UMKM" : "PETARASA"}
-            </Text>
-          </Pressable>
-
-          <View style={styles.navbarRight}>
-            <View style={styles.navActionOuter}>
-              <View style={styles.navActionShadow} />
-              <Pressable
-                style={({ pressed }) => [
-                  styles.navOutlineBtn,
-                  pressed && styles.btnPressed,
-                ]}
-                onPress={() => {
-                  setNotifModalOpen(true);
-                }}
-              >
-                <Ionicons name="notifications-outline" size={14} color="#111111" />
-                {isDesktopNav && <Text style={styles.navOutlineBtnText}>NOTIF</Text>}
-              </Pressable>
-            </View>
-
-            <View style={styles.navActionOuter}>
-              <View style={styles.navActionShadow} />
-              <Pressable
-                style={({ pressed }) => [
-                  styles.navOutlineBtn,
-                  pressed && styles.btnPressed,
-                ]}
-                onPress={() => router.push("/(admin)/profil-asesor")}
-              >
-                <Text style={styles.navOutlineBtnText}>
-                  {isDesktopNav ? "AKUN SAYA" : "AKUN"}
-                </Text>
-                <Ionicons name="chevron-down" size={13} color="#111111" />
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </View>
-
-      {/* Main Responsive Neobrutalist Grid */}
+    <View style={styles.container}>
       <FlatList
-        key={`grid-cols-${numColumns}`}
         data={filteredUMKM}
         keyExtractor={(item) => item.id}
         renderItem={renderUMKMCard}
-        numColumns={numColumns}
-        columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <CatalogToolbar
+          <SearchHeader
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
-            sortMode={sortMode}
-            setSortMode={setSortMode}
-            showSortMenu={showSortMenu}
-            setShowSortMenu={setShowSortMenu}
             selectedCategory={selectedCategory}
             setSelectedCategory={setSelectedCategory}
             filteredCount={filteredUMKM.length}
             totalCount={allUMKM.length}
-            displayUserName={displayUserName}
-            isStoreOwner={isStoreOwner}
-            isCompact={isCompactToolbar}
+            onOpenSop={() => router.push("/docs/halal")}
+            onOpenTeam={() => router.push("/about")}
+            onOpenLogin={() =>
+              Alert.alert(
+                "Masuk Akun",
+                "Fitur login sedang disiapkan sesuai alur autentikasi kelompok."
+              )
+            }
           />
         }
-        ListHeaderComponentStyle={{ zIndex: 30 }}
         ListFooterComponent={<ListFooter />}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingHorizontal: horizontalPadding },
-        ]}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshing={isRefreshing}
         onRefresh={() => loadData(true)}
         ListEmptyComponent={
           isLoading ? (
-            <View style={styles.stateBoxOuter}>
-              <View style={styles.stateBoxShadow} />
-              <View style={styles.stateBox}>
-                <ActivityIndicator size="large" color="#52B79B" />
-                <Text style={styles.stateTitle}>MEMUAT KATALOG GERAI...</Text>
-                <Text style={styles.stateSubtitle}>
-                  Menghubungkan ke database kuliner UMKM petaRasa di Supabase.
-                </Text>
-              </View>
+            <View style={{ padding: 40, alignItems: "center" }}>
+              <ActivityIndicator size="large" color="#52B79B" />
+              <Text style={{ marginTop: 12, color: "#74787C", fontSize: 13 }}>
+                Memuat gerai kuliner nyata dari OpenStreetMap & TheMealDB...
+              </Text>
             </View>
           ) : errorMessage ? (
-            <View style={styles.stateBoxOuter}>
-              <View style={styles.stateBoxShadow} />
-              <View style={styles.stateBox}>
-                <Ionicons name="cloud-offline-outline" size={44} color="#DC2626" />
-                <Text style={styles.stateTitle}>GAGAL MEMUAT DATA SUPABASE</Text>
-                <Text style={styles.stateSubtitle}>{errorMessage}</Text>
-                <View style={[styles.cardBtnOuter, { marginTop: 18 }]}>
-                  <View style={styles.cardBtnShadow} />
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.cardBtn,
-                      { paddingHorizontal: 20 },
-                      pressed && styles.btnPressed,
-                    ]}
-                    onPress={() => loadData(true)}
-                  >
-                    <Text style={styles.cardBtnText}>COBA HUBUNGKAN LAGI</Text>
-                  </Pressable>
-                </View>
-              </View>
+            <View style={{ padding: 30, alignItems: "center" }}>
+              <Ionicons name="cloud-offline-outline" size={54} color="#ef4444" />
+              <Text style={{ marginTop: 12, color: "#ef4444", fontWeight: "bold", fontSize: 16 }}>
+                Gagal Memuat API Eksternal
+              </Text>
+              <Text style={{ marginTop: 6, color: "#74787C", fontSize: 13, textAlign: "center", maxWidth: 360, lineHeight: 18 }}>
+                {errorMessage}
+              </Text>
+              <Pressable
+                style={{
+                  marginTop: 18,
+                  backgroundColor: "#52B79B",
+                  paddingHorizontal: 20,
+                  paddingVertical: 10,
+                  borderRadius: 8,
+                }}
+                onPress={() => loadData(true)}
+              >
+                <Text style={{ color: "#ffffff", fontWeight: "bold", fontSize: 13 }}>
+                  Coba Hubungkan Lagi
+                </Text>
+              </Pressable>
             </View>
           ) : (
-            <View style={styles.stateBoxOuter}>
-              <View style={styles.stateBoxShadow} />
-              <View style={styles.stateBox}>
-                <Ionicons name="restaurant-outline" size={42} color="#74787C" />
-                <Text style={styles.stateTitle}>GERAI TIDAK DITEMUKAN</Text>
-                <Text style={styles.stateSubtitle}>
-                  Tidak ada usaha kuliner yang cocok dengan filter pencarian saat ini.
-                </Text>
-              </View>
+            <View style={{ padding: 30, alignItems: "center" }}>
+              <Ionicons name="restaurant-outline" size={48} color="#9DA1A5" />
+              <Text style={{ marginTop: 12, color: "#74787C", fontSize: 14 }}>
+                Tidak ada usaha kuliner yang cocok dengan filter pencarian.
+              </Text>
             </View>
           )
         }
       />
-
-      {/* Mobile-Only Bottom Nav Bar */}
-      {!isDesktopNav && (
-        <View style={styles.bottomNavBar}>
-          <Pressable
-            style={[styles.bottomNavItem, styles.bottomNavItemActive]}
-            onPress={() => {}}
-          >
-            <Ionicons name="home" size={18} color="#111111" />
-            <Text style={[styles.bottomNavText, styles.bottomNavTextActive]}>
-              Beranda
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.bottomNavItem}
-            onPress={() => router.push("/docs/halal" as any)}
-          >
-            <Ionicons name="grid-outline" size={18} color="#74787C" />
-            <Text style={styles.bottomNavText}>SOP</Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.bottomNavItem}
-            onPress={() => router.push("/(admin)/profil-asesor")}
-          >
-            <Ionicons name="person-outline" size={18} color="#74787C" />
-            <Text style={styles.bottomNavText}>Akun</Text>
-          </Pressable>
-        </View>
-      )}
-      <PushNotificationModal
-        visible={notifModalOpen}
-        onClose={() => setNotifModalOpen(false)}
-      />
-    </SafeAreaView>
+    </View>
   );
 }

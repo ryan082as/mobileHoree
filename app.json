@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -21,7 +21,7 @@
       "package": "com.ryan082s.apakahinimy"
     },
     "web": {
-      "output": "single",
+      "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -29,26 +29,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#489347",
+          "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 140
+          "imageWidth": 76
         }
-      ],
-      "expo-status-bar",
-      "expo-web-browser",
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Izinkan petaRasa mengakses kamera untuk memotret foto warung/restoran Anda."
-        }
-      ],
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Izinkan petaRasa mengakses galeri untuk memilih foto warung/restoran Anda."
-        }
-      ],
-      "expo-notifications"
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
