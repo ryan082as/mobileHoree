@@ -72,7 +72,7 @@ export function CustomTabList(props: TabListProps) {
             <ThemedText type="link" style={{ color: '#667D66' }}>Docs</ThemedText>
             <SymbolView
               tintColor="#667D66"
-              name={{ ios: 'arrow.up.right.square', web: 'link' }}
+              name="arrow.up.right.square"
               size={12}
             />
           </Pressable>
