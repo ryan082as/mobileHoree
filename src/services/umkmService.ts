@@ -7,11 +7,6 @@ import {
   UMKMKulinerData,
 } from "@/types/umkm";
 import { UlasanKuliner, PesanThread } from "@/types/ulasan";
-import {
-  generateVirtualMenuItem,
-  getVirtualExtraMenuCount,
-  searchVirtualMenus,
-} from "@/utils/virtualMenuCatalog";
 
 const DEFAULT_STORE_PHOTO =
   "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&q=80";
@@ -82,9 +77,6 @@ function mapUMKMRow(row: any): UMKMKulinerData {
     rekomendasiAsesor:
       row.rekomendasi_asesor ||
       "Pertahankan konsistensi mutu sajian, higienitas dapur, dan pencatatan kas harian.",
-    isBuka: row.is_buka === undefined || row.is_buka === null ? true : Boolean(row.is_buka),
-    jamBuka: typeof row.jam_buka === "string" && row.jam_buka.trim() ? row.jam_buka.trim() : "08:00",
-    jamTutup: typeof row.jam_tutup === "string" && row.jam_tutup.trim() ? row.jam_tutup.trim() : "21:00",
   };
 }
 
@@ -157,8 +149,8 @@ export interface PaginatedMenusResult {
 }
 
 /**
- * Fetches paginated menu items for a store using hybrid real Supabase rows +
- * deterministic virtual catalog up to 123,456,789 menus per store with instant search.
+ * Fetches paginated menu items for a store using count=exact and range(),
+ * supporting server-side search across tens of thousands of rows without lag.
  */
 export async function getMenusByGeraiId(
   geraiId: string,
@@ -170,89 +162,27 @@ export async function getMenusByGeraiId(
   const to = from + pageSize - 1;
   const cleanSearch = options?.search?.trim() || "";
 
-  // Count real DB menus for this store first (fast HEAD query)
-  let countQuery = supabase
+  let query = supabase
     .from("menu_populer")
-    .select("id", { count: "exact", head: true })
-    .eq("gerai_id", geraiId);
-  if (cleanSearch) {
-    countQuery = countQuery.ilike("nama", `%${cleanSearch}%`);
-  }
-
-  const [{ count: matchedDbCount, error: countErr }, { count: allDbCount }] = await Promise.all([
-    countQuery,
-    cleanSearch
-      ? supabase
-          .from("menu_populer")
-          .select("id", { count: "exact", head: true })
-          .eq("gerai_id", geraiId)
-      : Promise.resolve({ count: null }),
-  ]);
-
-  if (countErr) {
-    throw formatSupabaseError(countErr, "Gagal memuat jumlah menu gerai.");
-  }
-
-  const dbMatchingTotal = matchedDbCount ?? 0;
-  const dbStoreTotal = cleanSearch ? (allDbCount ?? dbMatchingTotal) : dbMatchingTotal;
-  const maxVirtualCount = getVirtualExtraMenuCount(dbStoreTotal);
-
-  // Fetch real Supabase rows only when requested page overlaps [0 .. dbMatchingTotal - 1]
-  let dbItems: MenuPopulerItem[] = [];
-  if (from < dbMatchingTotal) {
-    const dbTo = Math.min(to, dbMatchingTotal - 1);
-    let dataQuery = supabase
-      .from("menu_populer")
-      .select("*")
-      .eq("gerai_id", geraiId)
-      .order("created_at", { ascending: false })
-      .order("is_favorit", { ascending: false })
-      .order("id", { ascending: true })
-      .range(from, dbTo);
-
-    if (cleanSearch) {
-      dataQuery = dataQuery.ilike("nama", `%${cleanSearch}%`);
-    }
-
-    const { data, error } = await dataQuery;
-    if (error) {
-      throw formatSupabaseError(error, "Gagal memuat daftar menu gerai.");
-    }
-    dbItems = (data || []).map(mapMenuRow);
-  }
-
-  const remainingSlots = Math.max(0, pageSize - dbItems.length);
-  const virtualOffset = Math.max(0, from - dbMatchingTotal);
+    .select("*", { count: "exact" })
+    .eq("gerai_id", geraiId)
+    .order("created_at", { ascending: false })
+    .order("is_favorit", { ascending: false })
+    .order("id", { ascending: true })
+    .range(from, to);
 
   if (cleanSearch) {
-    const virtualRes = searchVirtualMenus(
-      geraiId,
-      cleanSearch,
-      virtualOffset,
-      remainingSlots,
-      maxVirtualCount
-    );
-    const totalCount = dbMatchingTotal + virtualRes.totalMatches;
-    return {
-      items: [...dbItems, ...virtualRes.items],
-      totalCount,
-      page,
-      pageSize,
-      totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
-    };
+    query = query.ilike("nama", `%${cleanSearch}%`);
   }
 
-  const totalCount = dbMatchingTotal + maxVirtualCount;
-  const virtualItems: MenuPopulerItem[] = [];
-  if (remainingSlots > 0 && virtualOffset < maxVirtualCount) {
-    const virtualToGenerate = Math.min(remainingSlots, maxVirtualCount - virtualOffset);
-    for (let i = 0; i < virtualToGenerate; i++) {
-      virtualItems.push(generateVirtualMenuItem(geraiId, virtualOffset + i));
-    }
+  const { data, count, error } = await query;
+  if (error) {
+    throw formatSupabaseError(error, "Gagal memuat daftar menu gerai.");
   }
 
+  const totalCount = count ?? 0;
   return {
-    items: [...dbItems, ...virtualItems],
+    items: (data || []).map(mapMenuRow),
     totalCount,
     page,
     pageSize,
@@ -288,8 +218,6 @@ export interface UpdateUMKMInput {
   lokasiKota: string;
   tahunBerdiri: number;
   fotoUrl?: string;
-  jamBuka?: string;
-  jamTutup?: string;
 }
 
 /**
@@ -317,12 +245,6 @@ export async function updateUMKM(
     const cleanFoto = input.fotoUrl.trim();
     payload.foto_url = cleanFoto || null;
   }
-  if (input.jamBuka !== undefined && input.jamBuka.trim()) {
-    payload.jam_buka = input.jamBuka.trim();
-  }
-  if (input.jamTutup !== undefined && input.jamTutup.trim()) {
-    payload.jam_tutup = input.jamTutup.trim();
-  }
 
   const { data, error } = await supabase
     .from("umkm_gerai")
@@ -337,38 +259,6 @@ export async function updateUMKM(
     throw formatSupabaseError(
       error,
       "Gagal memperbarui profil toko. Pastikan Anda login dengan akun pemilik gerai ini."
-    );
-  }
-
-  return mapUMKMRow(data);
-}
-
-/**
- * Updates only the store photo URL/data URI for the authenticated store owner.
- */
-export async function updateUMKMPhoto(
-  id: string,
-  userId: string,
-  fotoUrl: string
-): Promise<UMKMKulinerData> {
-  const cleanFoto = fotoUrl.trim();
-  if (!cleanFoto) {
-    throw new Error("Foto warung/restoran belum dipilih.");
-  }
-
-  const { data, error } = await supabase
-    .from("umkm_gerai")
-    .update({ foto_url: cleanFoto })
-    .eq("id", id)
-    .eq("user_id", userId)
-    .eq("is_seed", false)
-    .select("*")
-    .single();
-
-  if (error || !data) {
-    throw formatSupabaseError(
-      error,
-      "Gagal memperbarui foto toko. Pastikan Anda login dengan akun pemilik gerai ini."
     );
   }
 
@@ -508,203 +398,4 @@ export async function deleteMenuFromUMKM(menuId: string): Promise<void> {
   if (error) {
     throw formatSupabaseError(error, "Gagal menghapus menu.");
   }
-}
-
-function isMissingSchemaError(error: any): boolean {
-  const code = String(error?.code || "");
-  const msg = String(error?.message || "").toLowerCase();
-  return (
-    code === "42P01" ||
-    code === "42703" ||
-    code === "PGRST204" ||
-    code === "PGRST205" ||
-    msg.includes("does not exist") ||
-    msg.includes("could not find the table") ||
-    msg.includes("could not find the function")
-  );
-}
-
-/**
- * Updates store open/closed status (BUKA / TUTUP) for the authenticated store owner.
- */
-export async function updateUMKMOpenStatus(
-  id: string,
-  userId: string,
-  isBuka: boolean
-): Promise<UMKMKulinerData> {
-  const { data, error } = await supabase
-    .from("umkm_gerai")
-    .update({ is_buka: isBuka })
-    .eq("id", id)
-    .eq("user_id", userId)
-    .eq("is_seed", false)
-    .select("*")
-    .single();
-
-  if (error || !data) {
-    if (isMissingSchemaError(error)) {
-      throw new Error(
-        "Kolom status buka/tutup belum tersedia di Supabase. Jalankan skrip 001_create_tables_and_rls.sql terlebih dahulu."
-      );
-    }
-    throw formatSupabaseError(
-      error,
-      "Gagal mengubah status buka/tutup gerai. Pastikan Anda pemilik gerai ini."
-    );
-  }
-
-  return mapUMKMRow(data);
-}
-
-/**
- * Returns list of gerai IDs followed by the logged-in user.
- */
-export async function getFollowedGeraiIds(userId: string): Promise<string[]> {
-  if (!userId) return [];
-  const { data, error } = await supabase
-    .from("umkm_followers")
-    .select("gerai_id")
-    .eq("user_id", userId);
-
-  if (error) {
-    if (isMissingSchemaError(error)) return [];
-    throw formatSupabaseError(error, "Gagal memuat daftar gerai yang diikuti.");
-  }
-
-  return (data || []).map((row: any) => String(row.gerai_id));
-}
-
-export async function isFollowingGerai(geraiId: string, userId: string): Promise<boolean> {
-  if (!geraiId || !userId) return false;
-  const { data, error } = await supabase
-    .from("umkm_followers")
-    .select("id")
-    .eq("gerai_id", geraiId)
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (error) {
-    if (isMissingSchemaError(error)) return false;
-    return false;
-  }
-
-  return Boolean(data?.id);
-}
-
-export async function getFollowerCountByGerai(geraiId: string): Promise<number> {
-  if (!geraiId) return 0;
-  const { count, error } = await supabase
-    .from("umkm_followers")
-    .select("id", { count: "exact", head: true })
-    .eq("gerai_id", geraiId);
-
-  if (error) {
-    if (isMissingSchemaError(error)) return 0;
-    return 0;
-  }
-
-  return count ?? 0;
-}
-
-export async function followGerai(geraiId: string, userId: string): Promise<void> {
-  const { error } = await supabase.from("umkm_followers").upsert(
-    [
-      {
-        gerai_id: geraiId,
-        user_id: userId,
-      },
-    ],
-    { onConflict: "gerai_id,user_id" }
-  );
-
-  if (error) {
-    if (isMissingSchemaError(error)) {
-      throw new Error(
-        "Tabel umkm_followers belum ada di Supabase. Jalankan skrip 001_create_tables_and_rls.sql terlebih dahulu."
-      );
-    }
-    throw formatSupabaseError(error, "Gagal mengikuti gerai.");
-  }
-}
-
-export async function unfollowGerai(geraiId: string, userId: string): Promise<void> {
-  const { error } = await supabase
-    .from("umkm_followers")
-    .delete()
-    .eq("gerai_id", geraiId)
-    .eq("user_id", userId);
-
-  if (error) {
-    if (isMissingSchemaError(error)) return;
-    throw formatSupabaseError(error, "Gagal berhenti mengikuti gerai.");
-  }
-}
-
-export async function saveUserPushToken(
-  userId: string,
-  role: "pengguna" | "pemilik_umkm",
-  expoPushToken: string,
-  platform: string
-): Promise<void> {
-  const cleanToken = expoPushToken.trim();
-  if (!userId || !cleanToken) return;
-
-  const { error } = await supabase.from("user_push_tokens").upsert(
-    [
-      {
-        user_id: userId,
-        role,
-        expo_push_token: cleanToken,
-        platform,
-        updated_at: new Date().toISOString(),
-      },
-    ],
-    { onConflict: "user_id" }
-  );
-
-  if (error) {
-    if (isMissingSchemaError(error)) {
-      throw new Error(
-        "Tabel user_push_tokens belum ada di Supabase. Jalankan skrip 001_create_tables_and_rls.sql terlebih dahulu."
-      );
-    }
-    throw formatSupabaseError(error, "Gagal menyimpan Expo Push Token ke Supabase.");
-  }
-}
-
-export async function getSavedUserPushToken(userId: string): Promise<string | null> {
-  if (!userId) return null;
-  const { data, error } = await supabase
-    .from("user_push_tokens")
-    .select("expo_push_token")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (error) {
-    if (isMissingSchemaError(error)) return null;
-    return null;
-  }
-
-  return data?.expo_push_token || null;
-}
-
-/**
- * Fetches Expo Push Tokens of followers for a store via secure RPC (owner-only).
- */
-export async function getFollowerPushTokens(geraiId: string): Promise<string[]> {
-  if (!geraiId) return [];
-  const { data, error } = await supabase.rpc("get_follower_push_tokens", {
-    p_gerai_id: geraiId,
-  });
-
-  if (error) {
-    if (isMissingSchemaError(error)) return [];
-    console.warn("Gagal mengambil token pengikut:", error.message);
-    return [];
-  }
-
-  if (!Array.isArray(data)) return [];
-  return data
-    .map((row: any) => String(row.expo_push_token || "").trim())
-    .filter((token: string) => token.length > 0);
 }

@@ -28,8 +28,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   throw new Error("EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY belum diatur di .env");
 }
 
-const DUMMY_COUNT_PER_STORE = 10000;
-const BATCH_SIZE = 500;
+const DUMMY_COUNT_PER_STORE = 100000;
+const BATCH_SIZE = 1000;
 
 const STORES = [
   {
@@ -126,33 +126,65 @@ async function countStoreMenus(geraiId, accessToken) {
   return parseInt(totalPart, 10) || 0;
 }
 
-async function insertBatch(rows, accessToken) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/menu_populer?on_conflict=id`, {
-    method: "POST",
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-      Prefer: "resolution=ignore-duplicates",
-    },
-    body: JSON.stringify(rows),
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gagal batch insert: HTTP ${res.status} - ${errText}`);
+async function findLastDummySeq(store, accessToken) {
+  const minId = makeDeterministicUuid(store.indexPrefix, 1);
+  const maxId = makeDeterministicUuid(store.indexPrefix, DUMMY_COUNT_PER_STORE);
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/menu_populer?gerai_id=eq.${store.geraiId}&id=gte.${minId}&id=lte.${maxId}&select=id&order=id.desc&limit=1`,
+    {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+  if (!res.ok) return 0;
+  const rows = await res.json();
+  if (!Array.isArray(rows) || rows.length === 0) return 0;
+  const lastPart = String(rows[0].id || "").split("-").pop() || "0";
+  return parseInt(lastPart, 10) || 0;
+}
+
+async function insertBatch(rows, accessToken, maxRetries = 5) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/menu_populer?on_conflict=id`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+          Prefer: "resolution=ignore-duplicates",
+        },
+        body: JSON.stringify(rows),
+      });
+      if (res.ok) return;
+      const errText = await res.text();
+      const retryable = res.status === 429 || res.status >= 500;
+      if (!retryable || attempt === maxRetries) {
+        throw new Error(`Gagal batch insert: HTTP ${res.status} - ${errText}`);
+      }
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)));
+    } catch (err) {
+      if (attempt === maxRetries) throw err;
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)));
+    }
   }
 }
 
 async function seedStoreDummyMenus(store) {
-  console.log(`\n=== Memproses ${store.namaUsaha} (${store.email}) ===`);
   const { accessToken, userId } = await signInOwner(store.email, store.password);
   const beforeCount = await countStoreMenus(store.geraiId, accessToken);
-  console.log(`Jumlah menu sebelum seed: ${beforeCount}`);
+  const lastSeq = await findLastDummySeq(store, accessToken);
+  const startSeq = lastSeq + 1;
+  console.log(
+    `[${store.namaUsaha}] Sebelum seed: ${beforeCount} menu (dummy terakhir #${lastSeq}, mulai dari #${startSeq})`
+  );
 
   // Timestamp turun mulai dari 2026-11-20T00:00:00Z sehingga menu baru & starter tetap di paling atas
   const baseEpochMs = Date.parse("2026-11-20T00:00:00Z");
 
-  for (let start = 1; start <= DUMMY_COUNT_PER_STORE; start += BATCH_SIZE) {
+  for (let start = startSeq; start <= DUMMY_COUNT_PER_STORE; start += BATCH_SIZE) {
     const end = Math.min(start + BATCH_SIZE - 1, DUMMY_COUNT_PER_STORE);
     const batch = [];
     for (let i = start; i <= end; i++) {
@@ -171,21 +203,19 @@ async function seedStoreDummyMenus(store) {
       });
     }
     await insertBatch(batch, accessToken);
-    if (end % 2000 === 0 || end === DUMMY_COUNT_PER_STORE) {
-      console.log(`  Progres ${store.namaUsaha}: ${end}/${DUMMY_COUNT_PER_STORE} dummy menu terkirim`);
+    if (end % 10000 === 0 || end === DUMMY_COUNT_PER_STORE) {
+      console.log(`  [${store.namaUsaha}] Progres: ${end}/${DUMMY_COUNT_PER_STORE} dummy menu`);
     }
   }
 
   const afterCount = await countStoreMenus(store.geraiId, accessToken);
-  console.log(`Total menu di ${store.namaUsaha} sekarang: ${afterCount}`);
+  console.log(`[${store.namaUsaha}] Selesai! Total menu sekarang: ${afterCount}`);
   return afterCount;
 }
 
 async function main() {
-  let grandTotal = 0;
-  for (const store of STORES) {
-    grandTotal += await seedStoreDummyMenus(store);
-  }
+  const counts = await Promise.all(STORES.map((store) => seedStoreDummyMenus(store)));
+  const grandTotal = counts.reduce((acc, c) => acc + c, 0);
   console.log(`\nSelesai! Total keseluruhan baris di tabel menu_populer: ${grandTotal}`);
 }
 

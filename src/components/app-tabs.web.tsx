@@ -41,12 +41,12 @@ export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps
         type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
         style={[
           styles.tabButtonView,
-          isFocused && { backgroundColor: '#489347' },
+          isFocused && { backgroundColor: '#52B79B' },
         ]}>
         <ThemedText
           type="small"
           themeColor={isFocused ? 'text' : 'textSecondary'}
-          style={isFocused ? { color: '#ffffff', fontWeight: 'bold' } : { color: '#667D66' }}>
+          style={isFocused ? { color: '#ffffff', fontWeight: 'bold' } : { color: '#74787C' }}>
           {children}
         </ThemedText>
       </ThemedView>
@@ -61,7 +61,7 @@ export function CustomTabList(props: TabListProps) {
   return (
     <View {...props} style={styles.tabListContainer}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={[styles.brandText, { color: '#489347', fontSize: 15 }]}>
+        <ThemedText type="smallBold" style={[styles.brandText, { color: '#52B79B', fontSize: 15 }]}>
           petaRasa
         </ThemedText>
 
@@ -69,9 +69,9 @@ export function CustomTabList(props: TabListProps) {
 
         <ExternalLink href="https://docs.expo.dev" asChild>
           <Pressable style={styles.externalPressable}>
-            <ThemedText type="link" style={{ color: '#667D66' }}>Docs</ThemedText>
+            <ThemedText type="link" style={{ color: '#74787C' }}>Docs</ThemedText>
             <SymbolView
-              tintColor="#667D66"
+              tintColor="#74787C"
               name={{ ios: 'arrow.up.right.square', web: 'link' }}
               size={12}
             />
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     maxWidth: 500,
     borderWidth: 1,
-    borderColor: '#D7E7D4',
+    borderColor: '#E2E4E6',
     backgroundColor: '#ffffff',
   },
   brandText: {

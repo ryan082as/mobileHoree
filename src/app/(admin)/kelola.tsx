@@ -1,17 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Image,
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -19,36 +16,19 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   addMenuToUMKM,
   deleteMenuFromUMKM,
-  deleteUlasan,
-  getFollowerCountByGerai,
   getUMKMMilikUser,
-  getUlasanByGeraiId,
-  replyToUlasan,
-  updateUMKMOpenStatus,
 } from "@/services/umkmService";
-import {
-  notifyFollowersNewMenu,
-  notifyFollowersStoreStatusChanged,
-} from "@/services/notificationService";
 import { useAuth } from "@/context/AuthContext";
 import { EditTokoModal } from "@/components/EditTokoModal";
-import { PushNotificationModal } from "@/components/PushNotificationModal";
 import { MenuPaginationBar } from "@/components/MenuPaginationBar";
 import { usePaginatedMenus } from "@/hooks/use-paginated-menus";
 import { UMKMKulinerData } from "@/types/umkm";
-import { UlasanKuliner } from "@/types/ulasan";
 import { styles } from "@/styles/kelolaStyles";
-
-type MenuSortTab = "default" | "termurah" | "termahal";
 
 interface StoreManageCardProps {
   item: UMKMKulinerData;
-  accountEmail: string;
-  isCompact: boolean;
   menuRefreshNonce: number;
-  followerCount: number;
-  togglingStatus: boolean;
-  onToggleOpenStatus: () => void;
+  onPressStore: () => void;
   onPressEdit: () => void;
   onPressUlasan: () => void;
   onPressAddMenu: () => void;
@@ -57,19 +37,13 @@ interface StoreManageCardProps {
 
 function StoreManageCard({
   item,
-  accountEmail,
-  isCompact,
   menuRefreshNonce,
-  followerCount,
-  togglingStatus,
-  onToggleOpenStatus,
+  onPressStore,
   onPressEdit,
   onPressUlasan,
   onPressAddMenu,
   onDeleteMenu,
 }: StoreManageCardProps) {
-  const [sortTab, setSortTab] = useState<MenuSortTab>("default");
-
   const {
     items: menuItems,
     totalCount,
@@ -89,378 +63,133 @@ function StoreManageCard({
     }
   }, [menuRefreshNonce, refresh]);
 
-  const displayedMenus = useMemo(() => {
-    if (sortTab === "termurah") {
-      return [...menuItems].sort((a, b) => a.harga - b.harga);
-    }
-    if (sortTab === "termahal") {
-      return [...menuItems].sort((a, b) => b.harga - a.harga);
-    }
-    return menuItems;
-  }, [menuItems, sortTab]);
-
   return (
-    <View>
-      <View style={styles.cardOuter}>
-        <View style={styles.cardShadowBackdrop} />
-        <View style={styles.card}>
+    <View
+      style={{
+        backgroundColor: "#ffffff",
+        padding: 14,
+        borderRadius: 12,
+        marginBottom: 12,
+        borderWidth: 1,
+        borderColor: "#E2E4E6",
+      }}
+    >
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <Pressable style={styles.itemInfo} onPress={onPressStore}>
+          <Text style={styles.itemName}>{item.namaUsaha}</Text>
+          <Text style={styles.itemSub}>
+            {item.kategori} • Skor: {item.skorTotal} ({item.statusKelayakan})
+          </Text>
+          <Text style={[styles.itemSub, { fontSize: 11 }]}>{item.lokasiKota}</Text>
           <View
-            style={[
-              styles.storeCardBody,
-              isCompact && styles.storeCardBodyCompact,
-            ]}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 4,
+              marginTop: 6,
+              alignSelf: "flex-start",
+              backgroundColor: "#EEF9F5",
+              paddingHorizontal: 8,
+              paddingVertical: 3,
+              borderRadius: 6,
+            }}
           >
-            <Pressable
-              style={[
-                styles.storeIdentityLeft,
-                isCompact && styles.storeIdentityLeftCompact,
-              ]}
-              onPress={onPressEdit}
-            >
-              <View
-                style={[
-                  styles.storeAvatarCircle,
-                  isCompact && styles.storeAvatarCircleCompact,
-                ]}
-              >
-                {item.fotoLocal || item.fotoUrl ? (
-                  <Image
-                    source={item.fotoLocal ? item.fotoLocal : { uri: item.fotoUrl }}
-                    style={styles.storeAvatarImage}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <Ionicons
-                    name="storefront"
-                    size={isCompact ? 22 : 28}
-                    color="#111111"
-                  />
-                )}
-              </View>
-
-              <View style={styles.storeInfoCol}>
-                <View style={styles.storeNameRow}>
-                  <Text style={styles.storeName}>{item.namaUsaha}</Text>
-                </View>
-
-                <Text style={styles.storeMetaLine}>
-                  {item.kategori} • PEMILIK: {item.namaPemilik}
-                </Text>
-
-                <Text style={styles.storeAddressText}>{item.lokasiKota}</Text>
-                <Text style={[styles.storeMetaLine, { marginTop: 4 }]}>
-                  EMAIL: {accountEmail}
-                </Text>
-
-                <View style={styles.openStatusRow}>
-                  <View style={item.isBuka ? styles.openBadge : styles.closedBadge}>
-                    <Ionicons
-                      name={item.isBuka ? "checkmark-circle" : "close-circle"}
-                      size={12}
-                      color={item.isBuka ? "#166534" : "#991B1B"}
-                    />
-                    <Text style={item.isBuka ? styles.openBadgeText : styles.closedBadgeText}>
-                      {item.isBuka ? "GERAI BUKA" : "GERAI TUTUP"} • {item.jamBuka} - {item.jamTutup}
-                    </Text>
-                  </View>
-
-                  <View style={styles.followerBadge}>
-                    <Ionicons name="people-outline" size={12} color="#111111" />
-                    <Text style={styles.followerBadgeText}>{followerCount} PENGIKUT</Text>
-                  </View>
-                </View>
-              </View>
-            </Pressable>
-
-            <View
-              style={[
-                styles.storeActionsRow,
-                isCompact && styles.storeActionsRowCompact,
-              ]}
-            >
-              <View
-                style={[
-                  styles.shadowBtnOuter,
-                  isCompact && styles.actionBtnGridItem,
-                ]}
-              >
-                <View style={styles.shadowBtnBackdrop} />
-                <Pressable
-                  style={({ pressed }) => [
-                    item.isBuka ? styles.closeToggleBtn : styles.openToggleBtn,
-                    isCompact && { width: "100%" },
-                    pressed && !togglingStatus && styles.btnPressed,
-                    togglingStatus && { opacity: 0.65 },
-                  ]}
-                  onPress={onToggleOpenStatus}
-                  disabled={togglingStatus}
-                >
-                  {togglingStatus ? (
-                    <ActivityIndicator size="small" color="#111111" />
-                  ) : (
-                    <Ionicons
-                      name={item.isBuka ? "power-outline" : "storefront-outline"}
-                      size={14}
-                      color={item.isBuka ? "#991B1B" : "#166534"}
-                    />
-                  )}
-                  <Text
-                    style={[
-                      styles.btnText,
-                      { color: item.isBuka ? "#991B1B" : "#166534" },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {item.isBuka ? "TUTUP GERAI" : "BUKA GERAI"}
-                  </Text>
-                </Pressable>
-              </View>
-
-              <View
-                style={[
-                  styles.shadowBtnOuter,
-                  isCompact && styles.actionBtnGridItem,
-                ]}
-              >
-                <View style={styles.shadowBtnBackdrop} />
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.outlineBtn,
-                    isCompact && { width: "100%" },
-                    pressed && styles.btnPressed,
-                  ]}
-                  onPress={onPressEdit}
-                >
-                  <Ionicons name="pencil" size={14} color="#111111" />
-                  <Text style={styles.btnText}>EDIT</Text>
-                </Pressable>
-              </View>
-
-              <View
-                style={[
-                  styles.shadowBtnOuter,
-                  isCompact && styles.actionBtnGridItem,
-                ]}
-              >
-                <View style={styles.shadowBtnBackdrop} />
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.outlineBtn,
-                    isCompact && { width: "100%" },
-                    pressed && styles.btnPressed,
-                  ]}
-                  onPress={onPressUlasan}
-                >
-                  <Ionicons name="chatbubble-ellipses-outline" size={14} color="#111111" />
-                  <Text style={styles.btnText}>ULASAN</Text>
-                </Pressable>
-              </View>
-
-              <View
-                style={[
-                  styles.shadowBtnOuter,
-                  isCompact && styles.actionBtnGridItem,
-                ]}
-              >
-                <View style={styles.shadowBtnBackdrop} />
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.primaryBtn,
-                    isCompact && { width: "100%" },
-                    pressed && styles.btnPressed,
-                  ]}
-                  onPress={onPressAddMenu}
-                >
-                  <Ionicons name="add" size={16} color="#111111" />
-                  <Text style={styles.btnText}>MENU</Text>
-                </Pressable>
-              </View>
-            </View>
+            <Ionicons name="shield-checkmark-outline" size={11} color="#1E6B56" />
+            <Text style={{ fontSize: 10, color: "#1E6B56", fontWeight: "600" }}>
+              Profil & Menu Terbuka • Nilai Audit Dikunci Admin
+            </Text>
           </View>
+        </Pressable>
+        <View style={[styles.actionBtns, { flexWrap: "wrap", justifyContent: "flex-end" }]}>
+          <Pressable style={styles.editBtn} onPress={onPressEdit}>
+            <Ionicons name="pencil" size={15} color="#ffffff" />
+          </Pressable>
+          <Pressable
+            style={{
+              backgroundColor: "#EEF9F5",
+              borderColor: "#C1EBDE",
+              borderWidth: 1,
+              paddingHorizontal: 10,
+              paddingVertical: 8,
+              borderRadius: 8,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 5,
+            }}
+            onPress={onPressUlasan}
+          >
+            <Ionicons name="chatbubble-ellipses-outline" size={14} color="#1E6B56" />
+            <Text style={{ color: "#1E6B56", fontSize: 11, fontWeight: "700" }}>Ulasan</Text>
+          </Pressable>
+          <Pressable
+            style={{
+              backgroundColor: "#1E6B56",
+              paddingHorizontal: 10,
+              paddingVertical: 8,
+              borderRadius: 8,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 5,
+            }}
+            onPress={onPressAddMenu}
+          >
+            <Ionicons name="add-circle-outline" size={15} color="#ffffff" />
+            <Text style={{ color: "#ffffff", fontSize: 11, fontWeight: "700" }}>Menu</Text>
+          </Pressable>
         </View>
       </View>
 
-      <Text style={[styles.sectionHeading, { marginBottom: 14 }]}>DAFTAR MENU</Text>
+      <View
+        style={{
+          marginTop: 10,
+          paddingTop: 10,
+          borderTopWidth: 1,
+          borderTopColor: "#F0F0F0",
+        }}
+      >
+        <Text style={{ fontSize: 12, fontWeight: "700", color: "#2C3033", marginBottom: 6 }}>
+          Daftar Menu ({totalCount.toLocaleString("id-ID")})
+        </Text>
 
-      <View style={styles.cardOuter}>
-        <View style={styles.cardShadowBackdrop} />
-        <View style={styles.card}>
-          <View style={styles.tableCardHeader}>
-            <View>
-              <Text style={styles.tableCardTitle}>
-                KATALOG MENU ({totalCount.toLocaleString("id-ID")})
-              </Text>
-              <Text style={styles.tableCardMeta}>
-                {item.namaUsaha} • Halaman {(page + 1).toLocaleString("id-ID")} dari{" "}
-                {Math.max(1, totalPages).toLocaleString("id-ID")}
-              </Text>
-            </View>
+        <MenuPaginationBar
+          searchQuery={searchQuery}
+          onChangeSearch={setSearchQuery}
+          page={page}
+          pageSize={pageSize}
+          totalCount={totalCount}
+          totalPages={totalPages}
+          loading={loading}
+          onPageChange={goToPage}
+        />
 
+        {menuItems.length === 0 ? (
+          <Text style={{ fontSize: 11, color: "#9DA1A5" }}>
+            {loading
+              ? "Memuat menu..."
+              : searchQuery
+                ? "Tidak ada menu yang cocok dengan kata kunci."
+                : "Belum ada menu. Tekan tombol + Menu untuk menambah menu."}
+          </Text>
+        ) : (
+          menuItems.map((menu) => (
             <View
-              style={[
-                styles.segmentGroup,
-                isCompact && styles.segmentGroupCompact,
-              ]}
+              key={menu.id}
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+                paddingVertical: 4,
+              }}
             >
-              <Pressable
-                style={[
-                  styles.segmentBtn,
-                  isCompact && styles.segmentBtnCompact,
-                  styles.segmentBtnDivider,
-                  sortTab === "default" && styles.segmentBtnActive,
-                ]}
-                onPress={() => {
-                  setSortTab("default");
-                }}
-              >
-                <Text
-                  style={[
-                    styles.segmentBtnText,
-                    sortTab === "default" && styles.segmentBtnTextActive,
-                  ]}
-                >
-                  SEMUA
-                </Text>
-              </Pressable>
-
-              <Pressable
-                style={[
-                  styles.segmentBtn,
-                  isCompact && styles.segmentBtnCompact,
-                  styles.segmentBtnDivider,
-                  sortTab === "termurah" && styles.segmentBtnActive,
-                ]}
-                onPress={() => {
-                  setSortTab("termurah");
-                }}
-              >
-                <Text
-                  style={[
-                    styles.segmentBtnText,
-                    sortTab === "termurah" && styles.segmentBtnTextActive,
-                  ]}
-                >
-                  TERMURAH
-                </Text>
-              </Pressable>
-
-              <Pressable
-                style={[
-                  styles.segmentBtn,
-                  isCompact && styles.segmentBtnCompact,
-                  sortTab === "termahal" && styles.segmentBtnActive,
-                ]}
-                onPress={() => {
-                  setSortTab("termahal");
-                }}
-              >
-                <Text
-                  style={[
-                    styles.segmentBtnText,
-                    sortTab === "termahal" && styles.segmentBtnTextActive,
-                  ]}
-                >
-                  TERMAHAL
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          <MenuPaginationBar
-            variant="brutalist"
-            searchQuery={searchQuery}
-            onChangeSearch={setSearchQuery}
-            page={page}
-            pageSize={pageSize}
-            totalCount={totalCount}
-            totalPages={totalPages}
-            loading={loading}
-            onPageChange={(nextPage) => {
-              goToPage(nextPage);
-            }}
-          />
-
-          <View style={styles.tableColHeader}>
-            <Text style={[styles.colHeaderText, styles.colIndex]}>#</Text>
-            <Text style={[styles.colHeaderText, styles.colName]}>NAMA MENU</Text>
-            {!isCompact && (
-              <Text style={[styles.colHeaderText, styles.colPrice]}>HARGA</Text>
-            )}
-            <View style={styles.colAction}>
-              <Text style={styles.colHeaderText}>AKSI</Text>
-            </View>
-          </View>
-
-          {displayedMenus.length === 0 ? (
-            <View style={styles.emptyMenuBox}>
-              <Text style={styles.emptyMenuText}>
-                {loading
-                  ? "MEMUAT MENU..."
-                  : searchQuery
-                    ? "TIDAK ADA MENU YANG COCOK DENGAN KATA KUNCI."
-                    : "BELUM ADA MENU. TEKAN TOMBOL + MENU UNTUK MENAMBAH."}
+              <Text style={{ fontSize: 12, color: "#475569", flex: 1 }}>
+                • {menu.nama} (Rp {menu.harga.toLocaleString("id-ID")})
               </Text>
+              <Pressable onPress={() => onDeleteMenu(menu.id, menu.nama)}>
+                <Ionicons name="trash-outline" size={15} color="#ef4444" />
+              </Pressable>
             </View>
-          ) : (
-            displayedMenus.map((menu, idx) => {
-              const rowNumber = page * pageSize + idx + 1;
-              const isLast = idx === displayedMenus.length - 1;
-              return (
-                <View
-                  key={menu.id}
-                  style={[styles.tableRow, isLast && styles.tableRowLast]}
-                >
-                  <View style={styles.colIndex}>
-                    <View style={styles.rankSquare}>
-                      <Text style={styles.rankSquareText}>
-                        {rowNumber.toLocaleString("id-ID")}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.colName}>
-                    <Text style={styles.menuNameText} numberOfLines={1}>
-                      {menu.nama}
-                    </Text>
-                    {isCompact ? (
-                      <Text style={styles.menuDescText}>
-                        Rp {menu.harga.toLocaleString("id-ID")}
-                      </Text>
-                    ) : menu.deskripsi ? (
-                      <Text style={styles.menuDescText} numberOfLines={1}>
-                        {menu.deskripsi}
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  {!isCompact && (
-                    <View style={styles.colPrice}>
-                      <Text style={styles.menuPriceText}>
-                        Rp {menu.harga.toLocaleString("id-ID")}
-                      </Text>
-                    </View>
-                  )}
-
-                  <View style={styles.colAction}>
-                    {menu.isVirtual ? (
-                      <View style={styles.followerBadge}>
-                        <Text style={styles.followerBadgeText}>KATALOG</Text>
-                      </View>
-                    ) : (
-                      <Pressable
-                        style={styles.deleteBtn}
-                        onPress={() => onDeleteMenu(menu.id, menu.nama)}
-                      >
-                        <Ionicons name="trash-outline" size={13} color="#991B1B" />
-                        <Text style={styles.deleteBtnText}>HAPUS</Text>
-                      </Pressable>
-                    )}
-                  </View>
-                </View>
-              );
-            })
-          )}
-        </View>
+          ))
+        )}
       </View>
     </View>
   );
@@ -468,19 +197,12 @@ function StoreManageCard({
 
 export default function KelolaUMKMAdminScreen() {
   const router = useRouter();
-  const { user, signOut } = useAuth();
-  const { width } = useWindowDimensions();
-  const isCompact = width < 640;
+  const { user } = useAuth();
 
   const [dataList, setDataList] = useState<UMKMKulinerData[]>([]);
-  const [followerCounts, setFollowerCounts] = useState<Record<string, number>>({});
-  const [togglingStoreId, setTogglingStoreId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [loggingOut, setLoggingOut] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [notifModalOpen, setNotifModalOpen] = useState<boolean>(false);
 
   const [editingStore, setEditingStore] = useState<UMKMKulinerData | null>(null);
   const [menuTargetStore, setMenuTargetStore] = useState<UMKMKulinerData | null>(null);
@@ -490,39 +212,16 @@ export default function KelolaUMKMAdminScreen() {
   const [savingMenu, setSavingMenu] = useState(false);
   const [menuRefreshNonce, setMenuRefreshNonce] = useState(0);
 
-  const [reviewTargetStore, setReviewTargetStore] = useState<UMKMKulinerData | null>(null);
-  const [ulasanList, setUlasanList] = useState<UlasanKuliner[]>([]);
-  const [loadingUlasan, setLoadingUlasan] = useState(false);
-  const [replyingToId, setReplyingToId] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState("");
-  const [submittingReply, setSubmittingReply] = useState(false);
-
-  const accountEmail = user?.email || "-";
-
-  const showToast = useCallback((text: string) => {
-    setToastMessage(text);
-  }, []);
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(null), 4500);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
-
   const loadData = useCallback(
     async (isRefresh = false) => {
+      if (!user) return;
       if (isRefresh) setRefreshing(true);
       else setIsLoading(true);
       setErrorMessage(null);
 
       try {
-        const list = user?.id ? await getUMKMMilikUser(user.id) : [];
+        const list = await getUMKMMilikUser(user.id);
         setDataList(list);
-
-        const countEntries = await Promise.all(
-          list.map(async (store) => [store.id, await getFollowerCountByGerai(store.id)] as const)
-        );
-        setFollowerCounts(Object.fromEntries(countEntries));
       } catch (err: any) {
         console.error(err);
         setErrorMessage(err?.message || "Gagal memuat toko yang terhubung ke akun Anda.");
@@ -531,7 +230,7 @@ export default function KelolaUMKMAdminScreen() {
         setRefreshing(false);
       }
     },
-    [user?.id]
+    [user]
   );
 
   useFocusEffect(
@@ -539,66 +238,6 @@ export default function KelolaUMKMAdminScreen() {
       loadData();
     }, [loadData])
   );
-
-  const performSignOut = async () => {
-    setLoggingOut(true);
-    try {
-      await signOut();
-      router.replace("/(auth)/login" as any);
-    } catch (err: any) {
-      Alert.alert("Gagal Keluar", err?.message || "Terjadi kesalahan saat logout.");
-    } finally {
-      setLoggingOut(false);
-    }
-  };
-
-  const handleLogout = () => {
-    if (Platform.OS === "web") {
-      const confirmed =
-        typeof window !== "undefined"
-          ? window.confirm("Apakah Anda yakin ingin keluar dari akun Pemilik UMKM?")
-          : true;
-      if (confirmed) {
-        performSignOut();
-      }
-      return;
-    }
-
-    Alert.alert("Konfirmasi Keluar", "Apakah Anda yakin ingin keluar dari akun Pemilik UMKM?", [
-      { text: "Batal", style: "cancel" },
-      { text: "Keluar", style: "destructive", onPress: performSignOut },
-    ]);
-  };
-
-  const handleToggleOpenStatus = async (store: UMKMKulinerData) => {
-    if (!user?.id || togglingStoreId) return;
-    const nextStatus = !store.isBuka;
-    setTogglingStoreId(store.id);
-
-    try {
-      const updated = await updateUMKMOpenStatus(store.id, user.id, nextStatus);
-      setDataList((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-
-      const pushRes = await notifyFollowersStoreStatusChanged({
-        geraiId: updated.id,
-        namaUsaha: updated.namaUsaha,
-        isBuka: updated.isBuka,
-        jamBuka: updated.jamBuka,
-        jamTutup: updated.jamTutup,
-      });
-
-      const statusWord = updated.isBuka ? "BUKA" : "TUTUP";
-      showToast(
-        pushRes.sentCount > 0
-          ? `Gerai kini ${statusWord} • Notifikasi terkirim ke ${pushRes.sentCount} pengikut.`
-          : `Status gerai berhasil diubah menjadi ${statusWord}.`
-      );
-    } catch (err: any) {
-      Alert.alert("Gagal Ubah Status", err?.message || "Tidak dapat mengubah status buka/tutup.");
-    } finally {
-      setTogglingStoreId(null);
-    }
-  };
 
   const openAddMenuModal = (item: UMKMKulinerData) => {
     setMenuTargetStore(item);
@@ -608,39 +247,22 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const handleSaveNewMenu = async () => {
-    if (!menuTargetStore || !user?.id) return;
+    if (!menuTargetStore || !user) return;
     if (!menuNama.trim()) {
       Alert.alert("Perhatian", "Mohon isi nama menu terlebih dahulu.");
       return;
     }
 
-    const parsedHarga = parseInt(menuHarga.replace(/[^0-9]/g, ""), 10) || 15000;
-    const cleanNama = menuNama.trim();
-    const targetStore = menuTargetStore;
-
     setSavingMenu(true);
     try {
-      await addMenuToUMKM(targetStore.id, user.id, {
-        nama: cleanNama,
+      await addMenuToUMKM(menuTargetStore.id, user.id, {
+        nama: menuNama.trim(),
         deskripsi: menuDeskripsi.trim() || "Menu sajian khas dari gerai UMKM pilihan.",
-        harga: parsedHarga,
+        harga: parseInt(menuHarga.replace(/[^0-9]/g, ""), 10) || 15000,
         isFavorit: false,
       });
       setMenuTargetStore(null);
       setMenuRefreshNonce((v) => v + 1);
-
-      const pushRes = await notifyFollowersNewMenu({
-        geraiId: targetStore.id,
-        namaUsaha: targetStore.namaUsaha,
-        menuNama: cleanNama,
-        menuHarga: parsedHarga,
-      });
-
-      showToast(
-        pushRes.sentCount > 0
-          ? `Menu "${cleanNama}" disimpan • Notifikasi menu baru dikirim ke ${pushRes.sentCount} pengikut.`
-          : `Menu "${cleanNama}" berhasil ditambahkan ke katalog.`
-      );
     } catch (err: any) {
       Alert.alert("Gagal Tambah Menu", err?.message || "Tidak dapat menyimpan menu.");
     } finally {
@@ -653,7 +275,6 @@ export default function KelolaUMKMAdminScreen() {
       try {
         await deleteMenuFromUMKM(menuId);
         setMenuRefreshNonce((v) => v + 1);
-        showToast(`Menu "${menuName}" berhasil dihapus.`);
       } catch (err: any) {
         Alert.alert("Gagal Menghapus Menu", err?.message || "Tidak memiliki izin menghapus menu.");
       }
@@ -672,463 +293,228 @@ export default function KelolaUMKMAdminScreen() {
     ]);
   };
 
-  const openReviewModal = async (store: UMKMKulinerData) => {
-    setReviewTargetStore(store);
-    setReplyingToId(null);
-    setReplyText("");
-    setLoadingUlasan(true);
-    try {
-      const reviews = await getUlasanByGeraiId(store.id);
-      setUlasanList(reviews);
-    } catch (err: any) {
-      Alert.alert("Gagal Memuat Ulasan", err?.message || "Tidak dapat mengambil ulasan.");
-      setUlasanList([]);
-    } finally {
-      setLoadingUlasan(false);
-    }
-  };
-
-  const handleSendReply = async (reviewId: string) => {
-    if (!reviewTargetStore || !user || !replyText.trim()) {
-      return;
-    }
-    setSubmittingReply(true);
-    try {
-      const updated = await replyToUlasan({
-        reviewId,
-        pengirimEmail: user.email || "owner@petarasa.id",
-        pengirimNama: reviewTargetStore.namaUsaha,
-        teksPesan: replyText.trim(),
-      });
-      setUlasanList((prev) => prev.map((r) => (r.id === reviewId ? updated : r)));
-      setReplyingToId(null);
-      setReplyText("");
-      showToast("Balasan ulasan berhasil dikirim.");
-    } catch (err: any) {
-      Alert.alert("Gagal Membalas", err?.message || "Tidak dapat mengirim balasan.");
-    } finally {
-      setSubmittingReply(false);
-    }
-  };
-
-  const handleDeleteReview = async (reviewId: string, reviewerName: string) => {
-    const runDelete = async () => {
-      const prev = ulasanList;
-      setUlasanList((curr) => curr.filter((r) => r.id !== reviewId));
-      try {
-        await deleteUlasan(reviewId);
-        showToast(`Ulasan dari "${reviewerName}" berhasil dihapus.`);
-      } catch (err: any) {
-        setUlasanList(prev);
-        Alert.alert("Gagal Menghapus", err?.message || "Tidak dapat menghapus ulasan.");
-      }
-    };
-
-    if (Platform.OS === "web") {
-      if (typeof window === "undefined" || window.confirm(`Hapus ulasan dari "${reviewerName}"?`)) {
-        runDelete();
-      }
-      return;
-    }
-
-    Alert.alert("Hapus Ulasan", `Hapus ulasan dari "${reviewerName}"?`, [
-      { text: "Batal", style: "cancel" },
-      { text: "Hapus", style: "destructive", onPress: runDelete },
-    ]);
-  };
-
-  const handleStoreUpdated = (updated: UMKMKulinerData) => {
-    setDataList((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-    showToast("Profil, foto, & jam operasional gerai berhasil diperbarui.");
-  };
-
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <View style={styles.navbar}>
-        <View style={[styles.navbarInner, isCompact && styles.navbarInnerCompact]}>
-          <View style={styles.navLeft}>
-            <View style={styles.navBrandRow}>
-              <Image
-                source={require("@/assets/images/petarasa-logo.png")}
-                style={styles.navLogo}
-                resizeMode="contain"
-              />
-              <Text
-                style={[styles.navBrandText, isCompact && styles.navBrandTextCompact]}
-                numberOfLines={1}
-              >
-                {isCompact ? "KELOLA TOKO" : "KELOLA TOKO & MENU"}
-              </Text>
-            </View>
-          </View>
+      <Pressable style={styles.backRow} onPress={() => router.back()}>
+        <Ionicons name="arrow-back" size={20} color="#52B79B" />
+        <Text style={styles.backText}>Kembali ke Dashboard</Text>
+      </Pressable>
 
-          <View style={[styles.navRight, isCompact && styles.navRightCompact]}>
-            <View style={styles.shadowBtnOuter}>
-              <View style={styles.shadowBtnBackdrop} />
-              <Pressable
-                style={({ pressed }) => [styles.navNotifBtn, pressed && styles.btnPressed]}
-                onPress={() => {
-                  setNotifModalOpen(true);
-                }}
-              >
-                <Ionicons name="notifications-outline" size={14} color="#111111" />
-                {!isCompact && <Text style={styles.btnText}>NOTIF</Text>}
-              </Pressable>
-            </View>
-
-            <View style={styles.shadowBtnOuter}>
-              <View style={styles.shadowBtnBackdrop} />
-              <Pressable
-                style={({ pressed }) => [
-                  styles.navLogoutBtn,
-                  isCompact && styles.navLogoutBtnCompact,
-                  pressed && !loggingOut && styles.btnPressed,
-                  loggingOut && { opacity: 0.65 },
-                ]}
-                onPress={handleLogout}
-                disabled={loggingOut}
-              >
-                {loggingOut ? (
-                  <ActivityIndicator size="small" color="#991B1B" />
-                ) : (
-                  <Ionicons name="log-out-outline" size={14} color="#991B1B" />
-                )}
-                <Text style={styles.navLogoutText}>
-                  {loggingOut ? "KELUAR..." : "KELUAR"}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
+      <View style={styles.header}>
+        <Text style={styles.title}>🏪 Kelola Toko & Menu Saya</Text>
+        <Text style={styles.subtitle} numberOfLines={2}>
+          Akun: {user?.email} • Hanya dapat mengedit profil & menu toko milik akun ini
+        </Text>
       </View>
 
-      {toastMessage ? (
-        <View style={styles.toastBanner}>
-          <View style={styles.toastInner}>
-            <Ionicons name="checkmark-circle" size={16} color="#166534" />
-            <Text style={styles.toastText}>{toastMessage}</Text>
-            <Pressable onPress={() => setToastMessage(null)}>
-              <Ionicons name="close" size={15} color="#111111" />
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
-
       {isLoading ? (
-        <View style={styles.listContent}>
-          <View style={styles.cardOuter}>
-            <View style={styles.cardShadowBackdrop} />
-            <View style={[styles.card, styles.stateCardBox]}>
-              <ActivityIndicator size="large" color="#52B79B" />
-              <Text style={styles.stateTitle}>MEMUAT TOKO TERHUBUNG...</Text>
-              <Text style={styles.stateSubtitle}>
-                Mengambil data profil gerai dan katalog menu dari database Supabase.
-              </Text>
-            </View>
-          </View>
+        <View style={styles.loadingBox}>
+          <ActivityIndicator size="large" color="#52B79B" />
+          <Text style={styles.loadingText}>Memuat toko yang terhubung...</Text>
         </View>
       ) : errorMessage ? (
-        <View style={styles.listContent}>
-          <View style={styles.cardOuter}>
-            <View style={styles.cardShadowBackdrop} />
-            <View style={[styles.card, styles.stateCardBox]}>
-              <Ionicons name="cloud-offline-outline" size={44} color="#DC2626" />
-              <Text style={styles.stateTitle}>GANGGUAN KONEKSI SUPABASE</Text>
-              <Text style={styles.stateSubtitle}>{errorMessage}</Text>
-              <View style={[styles.shadowBtnOuter, { marginTop: 18 }]}>
-                <View style={styles.shadowBtnBackdrop} />
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.primaryBtn,
-                    { paddingHorizontal: 20 },
-                    pressed && styles.btnPressed,
-                  ]}
-                  onPress={() => {
-                    loadData();
-                  }}
-                >
-                  <Text style={styles.btnText}>COBA LAGI</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
+        <View style={{ padding: 30, alignItems: "center" }}>
+          <Ionicons name="cloud-offline-outline" size={54} color="#ef4444" />
+          <Text style={{ marginTop: 12, color: "#ef4444", fontWeight: "bold", fontSize: 16 }}>
+            Gangguan Koneksi Supabase
+          </Text>
+          <Text
+            style={{
+              marginTop: 6,
+              color: "#74787C",
+              fontSize: 13,
+              textAlign: "center",
+              maxWidth: 350,
+              lineHeight: 18,
+            }}
+          >
+            {errorMessage}
+          </Text>
+          <Pressable
+            style={{
+              marginTop: 18,
+              backgroundColor: "#52B79B",
+              paddingHorizontal: 20,
+              paddingVertical: 10,
+              borderRadius: 8,
+            }}
+            onPress={() => loadData()}
+          >
+            <Text style={{ color: "#ffffff", fontWeight: "bold", fontSize: 13 }}>Coba Lagi</Text>
+          </Pressable>
         </View>
       ) : (
         <FlatList
           data={dataList}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={[
-            styles.listContent,
-            isCompact && styles.listContentCompact,
-          ]}
-          showsVerticalScrollIndicator={false}
           refreshing={refreshing}
           onRefresh={() => {
             loadData(true);
             setMenuRefreshNonce((v) => v + 1);
           }}
           ListEmptyComponent={
-            <View style={styles.cardOuter}>
-              <View style={styles.cardShadowBackdrop} />
-              <View style={[styles.card, styles.stateCardBox]}>
-                <Ionicons name="storefront-outline" size={42} color="#74787C" />
-                <Text style={styles.stateTitle}>BELUM ADA TOKO TERHUBUNG</Text>
-                <Text style={styles.stateSubtitle}>
-                  Akun Anda belum terhubung dengan gerai UMKM mana pun di database. Hubungi Admin
-                  petaRasa untuk menautkan akun ini ke toko Anda.
-                </Text>
-                <View style={styles.uidBox}>
-                  <Text style={styles.uidText}>UID: {user?.id || "-"}</Text>
-                </View>
+            <View
+              style={{
+                backgroundColor: "#ffffff",
+                borderRadius: 14,
+                padding: 24,
+                alignItems: "center",
+                borderWidth: 1,
+                borderColor: "#E2E4E6",
+                marginTop: 10,
+              }}
+            >
+              <Ionicons name="storefront-outline" size={42} color="#52B79B" />
+              <Text style={{ fontSize: 15, fontWeight: "bold", color: "#2C3033", marginTop: 10 }}>
+                Belum Ada Toko Terhubung
+              </Text>
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: "#74787C",
+                  textAlign: "center",
+                  marginTop: 6,
+                  lineHeight: 18,
+                }}
+              >
+                Akun pengunjung hanya untuk menjelajah dan memberi ulasan. Jika Anda Pemilik UMKM,
+                hubungi Admin petaRasa untuk menghubungkan akun Anda dengan toko Anda di database.
+              </Text>
+              <View
+                style={{
+                  marginTop: 12,
+                  backgroundColor: "#F4F4F4",
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 8,
+                }}
+              >
+                <Text style={{ fontSize: 10, color: "#53585C" }}>UID: {user?.id}</Text>
               </View>
             </View>
           }
           renderItem={({ item }) => (
             <StoreManageCard
               item={item}
-              accountEmail={accountEmail}
-              isCompact={isCompact}
               menuRefreshNonce={menuRefreshNonce}
-              followerCount={followerCounts[item.id] ?? 0}
-              togglingStatus={togglingStoreId === item.id}
-              onToggleOpenStatus={() => handleToggleOpenStatus(item)}
-              onPressEdit={() => {
-                setEditingStore(item);
-              }}
-              onPressUlasan={() => openReviewModal(item)}
+              onPressStore={() => router.push(`/umkm/${item.id}`)}
+              onPressEdit={() => setEditingStore(item)}
+              onPressUlasan={() => router.push(`/umkm/${item.id}?tab=ulasan`)}
               onPressAddMenu={() => openAddMenuModal(item)}
               onDeleteMenu={handleDeleteMenu}
             />
           )}
-          ListFooterComponent={
-            <View style={styles.footerBox}>
-              <Text style={styles.footerSubtext}>
-                © 2026 PetaRasa UMKM • Kebijakan Privasi • Syarat Ketentuan
-              </Text>
-            </View>
-          }
         />
       )}
 
-      {/* Add Menu Modal */}
       <Modal
         visible={Boolean(menuTargetStore)}
         transparent
         animationType="fade"
-        onRequestClose={() => {
-          setMenuTargetStore(null);
-        }}
+        onRequestClose={() => setMenuTargetStore(null)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalOuter}>
-            <View style={styles.modalShadow} />
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>TAMBAH MENU BARU</Text>
-              <Text style={styles.modalSubtitle}>
-                TOKO: {menuTargetStore?.namaUsaha}
-              </Text>
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.45)",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <View
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: 16,
+              padding: 20,
+              maxWidth: 420,
+              width: "100%",
+              alignSelf: "center",
+            }}
+          >
+            <Text style={{ fontSize: 17, fontWeight: "bold", color: "#2C3033", marginBottom: 4 }}>
+              Tambah Menu Baru
+            </Text>
+            <Text style={{ fontSize: 12, color: "#74787C", marginBottom: 12 }}>
+              Toko: {menuTargetStore?.namaUsaha}
+            </Text>
 
-              <Text style={styles.modalLabel}>NAMA MENU</Text>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="Contoh: Es Kopi Susu Gula Aren"
-                placeholderTextColor="#74787C"
-                value={menuNama}
-                onChangeText={setMenuNama}
-              />
+            <Text style={{ fontSize: 12, fontWeight: "600", color: "#53585C", marginBottom: 4 }}>
+              Nama Menu
+            </Text>
+            <TextInput
+              style={{
+                borderWidth: 1,
+                borderColor: "#E2E4E6",
+                borderRadius: 8,
+                padding: 10,
+                marginBottom: 10,
+                color: "#2C3033",
+              }}
+              placeholder="Contoh: Es Kopi Susu Gula Aren"
+              placeholderTextColor="#9DA1A5"
+              value={menuNama}
+              onChangeText={setMenuNama}
+            />
 
-              <Text style={styles.modalLabel}>HARGA (RP)</Text>
-              <TextInput
-                style={styles.modalInput}
-                keyboardType="numeric"
-                value={menuHarga}
-                onChangeText={setMenuHarga}
-              />
+            <Text style={{ fontSize: 12, fontWeight: "600", color: "#53585C", marginBottom: 4 }}>
+              Harga (Rp)
+            </Text>
+            <TextInput
+              style={{
+                borderWidth: 1,
+                borderColor: "#E2E4E6",
+                borderRadius: 8,
+                padding: 10,
+                marginBottom: 10,
+                color: "#2C3033",
+              }}
+              keyboardType="numeric"
+              value={menuHarga}
+              onChangeText={setMenuHarga}
+            />
 
-              <Text style={styles.modalLabel}>DESKRIPSI MENU</Text>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="Deskripsi singkat bahan/rasa menu..."
-                placeholderTextColor="#74787C"
-                value={menuDeskripsi}
-                onChangeText={setMenuDeskripsi}
-              />
+            <Text style={{ fontSize: 12, fontWeight: "600", color: "#53585C", marginBottom: 4 }}>
+              Deskripsi Menu
+            </Text>
+            <TextInput
+              style={{
+                borderWidth: 1,
+                borderColor: "#E2E4E6",
+                borderRadius: 8,
+                padding: 10,
+                marginBottom: 16,
+                color: "#2C3033",
+              }}
+              placeholder="Deskripsi singkat bahan/rasa menu..."
+              placeholderTextColor="#9DA1A5"
+              value={menuDeskripsi}
+              onChangeText={setMenuDeskripsi}
+            />
 
-              <View style={styles.modalActionsRow}>
-                <View style={styles.shadowBtnOuter}>
-                  <View style={styles.shadowBtnBackdrop} />
-                  <Pressable
-                    style={({ pressed }) => [styles.outlineBtn, pressed && styles.btnPressed]}
-                    onPress={() => {
-                      setMenuTargetStore(null);
-                    }}
-                  >
-                    <Text style={styles.btnText}>BATAL</Text>
-                  </Pressable>
-                </View>
-
-                <View style={styles.shadowBtnOuter}>
-                  <View style={styles.shadowBtnBackdrop} />
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.primaryBtn,
-                      { paddingHorizontal: 18 },
-                      pressed && !savingMenu && styles.btnPressed,
-                      savingMenu && { opacity: 0.65 },
-                    ]}
-                    onPress={handleSaveNewMenu}
-                    disabled={savingMenu}
-                  >
-                    {savingMenu ? (
-                      <ActivityIndicator size="small" color="#111111" />
-                    ) : (
-                      <Text style={styles.btnText}>SIMPAN MENU</Text>
-                    )}
-                  </Pressable>
-                </View>
-              </View>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Kelola Ulasan Modal (In-page for Store Owner) */}
-      <Modal
-        visible={Boolean(reviewTargetStore)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
-          setReviewTargetStore(null);
-        }}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalOuter, { maxWidth: 560 }]}>
-            <View style={styles.modalShadow} />
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>ULASAN PELANGGAN</Text>
-              <Text style={styles.modalSubtitle}>
-                TOKO: {reviewTargetStore?.namaUsaha}
-              </Text>
-
-              {loadingUlasan ? (
-                <View style={{ paddingVertical: 28, alignItems: "center" }}>
-                  <ActivityIndicator size="small" color="#52B79B" />
-                </View>
-              ) : ulasanList.length === 0 ? (
-                <View style={styles.emptyMenuBox}>
-                  <Text style={styles.emptyMenuText}>BELUM ADA ULASAN MASUK.</Text>
-                </View>
-              ) : (
-                <ScrollView
-                  style={styles.reviewListScroll}
-                  showsVerticalScrollIndicator={false}
-                >
-                  {ulasanList.map((rev) => {
-                    const isReplyingHere = replyingToId === rev.id;
-                    return (
-                      <View key={rev.id} style={styles.reviewCard}>
-                        <View style={styles.reviewCardHeader}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.reviewAuthor}>{rev.namaPengulas}</Text>
-                            <Text style={styles.reviewMeta}>
-                              ★ {rev.ratingBintang}/5 • {rev.tanggalUlasan}
-                            </Text>
-                          </View>
-
-                          <Pressable
-                            style={styles.deleteBtn}
-                            onPress={() => handleDeleteReview(rev.id, rev.namaPengulas)}
-                          >
-                            <Ionicons name="trash-outline" size={12} color="#991B1B" />
-                            <Text style={styles.deleteBtnText}>HAPUS</Text>
-                          </Pressable>
-                        </View>
-
-                        <Text style={styles.reviewBody}>{rev.isiUlasan}</Text>
-
-                        {rev.threadBalasan && rev.threadBalasan.length > 0 && (
-                          <View style={styles.replyListBox}>
-                            {rev.threadBalasan.map((rep) => (
-                              <View key={rep.id} style={styles.replyItem}>
-                                <Text style={styles.replyAuthor}>{rep.pengirimNama}</Text>
-                                <Text style={styles.replyBody}>{rep.teksPesan}</Text>
-                              </View>
-                            ))}
-                          </View>
-                        )}
-
-                        {isReplyingHere ? (
-                          <View style={{ marginTop: 10 }}>
-                            <TextInput
-                              style={[styles.modalInput, { marginBottom: 8 }]}
-                              placeholder="Tulis balasan resmi gerai..."
-                              placeholderTextColor="#74787C"
-                              value={replyText}
-                              onChangeText={setReplyText}
-                            />
-                            <View style={styles.reviewActionsRow}>
-                              <Pressable
-                                style={styles.outlineBtn}
-                                onPress={() => {
-                                  setReplyingToId(null);
-                                  setReplyText("");
-                                }}
-                              >
-                                <Text style={styles.btnText}>BATAL</Text>
-                              </Pressable>
-                              <Pressable
-                                style={[
-                                  styles.primaryBtn,
-                                  submittingReply && { opacity: 0.65 },
-                                ]}
-                                onPress={() => handleSendReply(rev.id)}
-                                disabled={submittingReply}
-                              >
-                                {submittingReply ? (
-                                  <ActivityIndicator size="small" color="#111111" />
-                                ) : (
-                                  <Text style={styles.btnText}>KIRIM BALASAN</Text>
-                                )}
-                              </Pressable>
-                            </View>
-                          </View>
-                        ) : (
-                          <View style={styles.reviewActionsRow}>
-                            <Pressable
-                              style={styles.outlineBtn}
-                              onPress={() => {
-                                setReplyingToId(rev.id);
-                                setReplyText("");
-                              }}
-                            >
-                              <Ionicons
-                                name="chatbubble-ellipses-outline"
-                                size={13}
-                                color="#111111"
-                              />
-                              <Text style={styles.btnText}>BALAS ULASAN</Text>
-                            </Pressable>
-                          </View>
-                        )}
-                      </View>
-                    );
-                  })}
-                </ScrollView>
-              )}
-
-              <View style={styles.modalActionsRow}>
-                <View style={styles.shadowBtnOuter}>
-                  <View style={styles.shadowBtnBackdrop} />
-                  <Pressable
-                    style={({ pressed }) => [styles.outlineBtn, pressed && styles.btnPressed]}
-                    onPress={() => {
-                      setReviewTargetStore(null);
-                    }}
-                  >
-                    <Text style={styles.btnText}>TUTUP</Text>
-                  </Pressable>
-                </View>
-              </View>
+            <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 10 }}>
+              <Pressable
+                style={{ paddingHorizontal: 14, paddingVertical: 10 }}
+                onPress={() => setMenuTargetStore(null)}
+              >
+                <Text style={{ color: "#74787C", fontWeight: "600" }}>Batal</Text>
+              </Pressable>
+              <Pressable
+                style={{
+                  backgroundColor: "#1E6B56",
+                  paddingHorizontal: 18,
+                  paddingVertical: 10,
+                  borderRadius: 8,
+                  opacity: savingMenu ? 0.65 : 1,
+                }}
+                onPress={handleSaveNewMenu}
+                disabled={savingMenu}
+              >
+                {savingMenu ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={{ color: "#ffffff", fontWeight: "bold" }}>Simpan Menu</Text>
+                )}
+              </Pressable>
             </View>
           </View>
         </View>
@@ -1138,12 +524,9 @@ export default function KelolaUMKMAdminScreen() {
         store={editingStore}
         userId={user?.id || ""}
         onClose={() => setEditingStore(null)}
-        onUpdated={handleStoreUpdated}
-      />
-
-      <PushNotificationModal
-        visible={notifModalOpen}
-        onClose={() => setNotifModalOpen(false)}
+        onUpdated={(updated) =>
+          setDataList((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
+        }
       />
     </SafeAreaView>
   );
