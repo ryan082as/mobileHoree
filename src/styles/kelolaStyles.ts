@@ -31,25 +31,15 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
   },
-  navbarInnerCompact: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 8,
-  },
   navLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    flex: 1,
-    flexShrink: 1,
-    minWidth: 0,
   },
   navBrandRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    flexShrink: 1,
-    minWidth: 0,
   },
   navLogo: {
     width: 30,
@@ -61,11 +51,6 @@ export const styles = StyleSheet.create({
     color: "#111111",
     letterSpacing: 1,
     textTransform: "uppercase",
-    flexShrink: 1,
-  },
-  navBrandTextCompact: {
-    fontSize: 12.5,
-    letterSpacing: 0.6,
   },
   navAccountBadge: {
     backgroundColor: "#ECEEEF",
@@ -148,11 +133,6 @@ export const styles = StyleSheet.create({
     paddingTop: 28,
     paddingBottom: 56,
   },
-  listContentCompact: {
-    paddingHorizontal: 14,
-    paddingTop: 20,
-    paddingBottom: 48,
-  },
 
   // Section Headings (mirrors INSTRUKTUR & PAPAN PERINGKAT PEMBELAJAR)
   sectionHeading: {
@@ -203,8 +183,8 @@ export const styles = StyleSheet.create({
   },
   storeCardBodyCompact: {
     flexDirection: "column",
-    alignItems: "stretch",
-    padding: 14,
+    alignItems: "flex-start",
+    padding: 18,
     gap: 14,
   },
   storeIdentityLeft: {
@@ -212,12 +192,6 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 16,
     flex: 1,
-  },
-  storeIdentityLeftCompact: {
-    flex: undefined,
-    width: "100%",
-    alignItems: "flex-start",
-    gap: 12,
   },
   storeAvatarCircle: {
     width: 66,
@@ -229,11 +203,6 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-  },
-  storeAvatarCircleCompact: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
   },
   storeAvatarImage: {
     width: "100%",
@@ -290,13 +259,6 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
     alignItems: "center",
-  },
-  storeActionsRowCompact: {
-    width: "100%",
-  },
-  actionBtnGridItem: {
-    width: "48%",
-    flexGrow: 1,
   },
   storeLockFooter: {
     flexDirection: "row",
@@ -360,18 +322,10 @@ export const styles = StyleSheet.create({
     borderColor: "#111111",
     backgroundColor: "#F4F4F4",
   },
-  segmentGroupCompact: {
-    width: "100%",
-  },
   segmentBtn: {
     paddingHorizontal: 13,
     paddingVertical: 8,
     backgroundColor: "#F4F4F4",
-  },
-  segmentBtnCompact: {
-    flex: 1,
-    paddingHorizontal: 8,
-    alignItems: "center",
   },
   segmentBtnDivider: {
     borderRightWidth: 2,
@@ -412,8 +366,7 @@ export const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   colIndex: {
-    minWidth: 64,
-    paddingRight: 8,
+    width: 64,
   },
   colName: {
     flex: 2,
@@ -611,10 +564,6 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    flexShrink: 0,
-  },
-  navRightCompact: {
-    gap: 6,
   },
   navLogoutBtn: {
     backgroundColor: "#FEE2E2",
@@ -625,11 +574,6 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-  },
-  navLogoutBtnCompact: {
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    gap: 4,
   },
   navLogoutText: {
     fontFamily: MONO_FONT,
@@ -700,132 +644,5 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     color: "#111111",
     marginTop: 2,
-  },
-  navNotifBtn: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 2,
-    borderColor: "#111111",
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  openStatusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 8,
-  },
-  openBadge: {
-    backgroundColor: "#DCFCE7",
-    borderWidth: 1.5,
-    borderColor: "#111111",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  closedBadge: {
-    backgroundColor: "#FEE2E2",
-    borderWidth: 1.5,
-    borderColor: "#DC2626",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  openBadgeText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: "900",
-    color: "#166534",
-    letterSpacing: 0.5,
-  },
-  closedBadgeText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: "900",
-    color: "#991B1B",
-    letterSpacing: 0.5,
-  },
-  followerBadge: {
-    backgroundColor: "#ECEEEF",
-    borderWidth: 1.5,
-    borderColor: "#111111",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  followerBadgeText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#111111",
-  },
-  openToggleBtn: {
-    backgroundColor: "#DCFCE7",
-    borderWidth: 2,
-    borderColor: "#111111",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  closeToggleBtn: {
-    backgroundColor: "#FEE2E2",
-    borderWidth: 2,
-    borderColor: "#111111",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  toastBanner: {
-    maxWidth: 1020,
-    width: "100%",
-    alignSelf: "center",
-    marginTop: 12,
-    paddingHorizontal: 20,
-  },
-  toastInner: {
-    backgroundColor: "#DCFCE7",
-    borderWidth: 2,
-    borderColor: "#111111",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-  toastText: {
-    flex: 1,
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: "800",
-    color: "#111111",
-  },
-  footerBox: {
-    marginTop: 20,
-    paddingTop: 16,
-    borderTopWidth: 2,
-    borderTopColor: "#111111",
-    alignItems: "center",
-  },
-  footerSubtext: {
-    fontSize: 11,
-    color: "#74787C",
-    marginTop: 4,
-    textAlign: "center",
   },
 });

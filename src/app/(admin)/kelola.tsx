@@ -20,24 +20,25 @@ import {
   addMenuToUMKM,
   deleteMenuFromUMKM,
   deleteUlasan,
-  getFollowerCountByGerai,
   getUMKMMilikUser,
   getUlasanByGeraiId,
   replyToUlasan,
-  updateUMKMOpenStatus,
 } from "@/services/umkmService";
-import {
-  notifyFollowersNewMenu,
-  notifyFollowersStoreStatusChanged,
-} from "@/services/notificationService";
 import { useAuth } from "@/context/AuthContext";
 import { EditTokoModal } from "@/components/EditTokoModal";
-import { PushNotificationModal } from "@/components/PushNotificationModal";
 import { MenuPaginationBar } from "@/components/MenuPaginationBar";
 import { usePaginatedMenus } from "@/hooks/use-paginated-menus";
 import { UMKMKulinerData } from "@/types/umkm";
 import { UlasanKuliner } from "@/types/ulasan";
 import { styles } from "@/styles/kelolaStyles";
+import {
+  triggerErrorHaptic,
+  triggerMediumHaptic,
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+  triggerTapHaptic,
+  triggerWarningHaptic,
+} from "@/utils/haptics";
 
 type MenuSortTab = "default" | "termurah" | "termahal";
 
@@ -46,9 +47,6 @@ interface StoreManageCardProps {
   accountEmail: string;
   isCompact: boolean;
   menuRefreshNonce: number;
-  followerCount: number;
-  togglingStatus: boolean;
-  onToggleOpenStatus: () => void;
   onPressEdit: () => void;
   onPressUlasan: () => void;
   onPressAddMenu: () => void;
@@ -60,9 +58,6 @@ function StoreManageCard({
   accountEmail,
   isCompact,
   menuRefreshNonce,
-  followerCount,
-  togglingStatus,
-  onToggleOpenStatus,
   onPressEdit,
   onPressUlasan,
   onPressAddMenu,
@@ -101,6 +96,8 @@ function StoreManageCard({
 
   return (
     <View>
+      <Text style={styles.sectionHeading}>PROFIL TOKO SAYA</Text>
+
       <View style={styles.cardOuter}>
         <View style={styles.cardShadowBackdrop} />
         <View style={styles.card}>
@@ -110,19 +107,8 @@ function StoreManageCard({
               isCompact && styles.storeCardBodyCompact,
             ]}
           >
-            <Pressable
-              style={[
-                styles.storeIdentityLeft,
-                isCompact && styles.storeIdentityLeftCompact,
-              ]}
-              onPress={onPressEdit}
-            >
-              <View
-                style={[
-                  styles.storeAvatarCircle,
-                  isCompact && styles.storeAvatarCircleCompact,
-                ]}
-              >
+            <View style={styles.storeIdentityLeft}>
+              <View style={styles.storeAvatarCircle}>
                 {item.fotoLocal || item.fotoUrl ? (
                   <Image
                     source={item.fotoLocal ? item.fotoLocal : { uri: item.fotoUrl }}
@@ -130,17 +116,18 @@ function StoreManageCard({
                     resizeMode="cover"
                   />
                 ) : (
-                  <Ionicons
-                    name="storefront"
-                    size={isCompact ? 22 : 28}
-                    color="#111111"
-                  />
+                  <Ionicons name="storefront" size={28} color="#111111" />
                 )}
               </View>
 
               <View style={styles.storeInfoCol}>
                 <View style={styles.storeNameRow}>
                   <Text style={styles.storeName}>{item.namaUsaha}</Text>
+                  <View style={styles.scoreBadge}>
+                    <Text style={styles.scoreBadgeText}>
+                      SKOR {item.skorTotal} • {item.statusKelayakan}
+                    </Text>
+                  </View>
                 </View>
 
                 <Text style={styles.storeMetaLine}>
@@ -148,85 +135,15 @@ function StoreManageCard({
                 </Text>
 
                 <Text style={styles.storeAddressText}>{item.lokasiKota}</Text>
-                <Text style={[styles.storeMetaLine, { marginTop: 4 }]}>
-                  EMAIL: {accountEmail}
-                </Text>
-
-                <View style={styles.openStatusRow}>
-                  <View style={item.isBuka ? styles.openBadge : styles.closedBadge}>
-                    <Ionicons
-                      name={item.isBuka ? "checkmark-circle" : "close-circle"}
-                      size={12}
-                      color={item.isBuka ? "#166534" : "#991B1B"}
-                    />
-                    <Text style={item.isBuka ? styles.openBadgeText : styles.closedBadgeText}>
-                      {item.isBuka ? "GERAI BUKA" : "GERAI TUTUP"} • {item.jamBuka} - {item.jamTutup}
-                    </Text>
-                  </View>
-
-                  <View style={styles.followerBadge}>
-                    <Ionicons name="people-outline" size={12} color="#111111" />
-                    <Text style={styles.followerBadgeText}>{followerCount} PENGIKUT</Text>
-                  </View>
-                </View>
               </View>
-            </Pressable>
+            </View>
 
-            <View
-              style={[
-                styles.storeActionsRow,
-                isCompact && styles.storeActionsRowCompact,
-              ]}
-            >
-              <View
-                style={[
-                  styles.shadowBtnOuter,
-                  isCompact && styles.actionBtnGridItem,
-                ]}
-              >
-                <View style={styles.shadowBtnBackdrop} />
-                <Pressable
-                  style={({ pressed }) => [
-                    item.isBuka ? styles.closeToggleBtn : styles.openToggleBtn,
-                    isCompact && { width: "100%" },
-                    pressed && !togglingStatus && styles.btnPressed,
-                    togglingStatus && { opacity: 0.65 },
-                  ]}
-                  onPress={onToggleOpenStatus}
-                  disabled={togglingStatus}
-                >
-                  {togglingStatus ? (
-                    <ActivityIndicator size="small" color="#111111" />
-                  ) : (
-                    <Ionicons
-                      name={item.isBuka ? "power-outline" : "storefront-outline"}
-                      size={14}
-                      color={item.isBuka ? "#991B1B" : "#166534"}
-                    />
-                  )}
-                  <Text
-                    style={[
-                      styles.btnText,
-                      { color: item.isBuka ? "#991B1B" : "#166534" },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {item.isBuka ? "TUTUP GERAI" : "BUKA GERAI"}
-                  </Text>
-                </Pressable>
-              </View>
-
-              <View
-                style={[
-                  styles.shadowBtnOuter,
-                  isCompact && styles.actionBtnGridItem,
-                ]}
-              >
+            <View style={styles.storeActionsRow}>
+              <View style={styles.shadowBtnOuter}>
                 <View style={styles.shadowBtnBackdrop} />
                 <Pressable
                   style={({ pressed }) => [
                     styles.outlineBtn,
-                    isCompact && { width: "100%" },
                     pressed && styles.btnPressed,
                   ]}
                   onPress={onPressEdit}
@@ -236,17 +153,11 @@ function StoreManageCard({
                 </Pressable>
               </View>
 
-              <View
-                style={[
-                  styles.shadowBtnOuter,
-                  isCompact && styles.actionBtnGridItem,
-                ]}
-              >
+              <View style={styles.shadowBtnOuter}>
                 <View style={styles.shadowBtnBackdrop} />
                 <Pressable
                   style={({ pressed }) => [
                     styles.outlineBtn,
-                    isCompact && { width: "100%" },
                     pressed && styles.btnPressed,
                   ]}
                   onPress={onPressUlasan}
@@ -256,17 +167,11 @@ function StoreManageCard({
                 </Pressable>
               </View>
 
-              <View
-                style={[
-                  styles.shadowBtnOuter,
-                  isCompact && styles.actionBtnGridItem,
-                ]}
-              >
+              <View style={styles.shadowBtnOuter}>
                 <View style={styles.shadowBtnBackdrop} />
                 <Pressable
                   style={({ pressed }) => [
                     styles.primaryBtn,
-                    isCompact && { width: "100%" },
                     pressed && styles.btnPressed,
                   ]}
                   onPress={onPressAddMenu}
@@ -277,10 +182,23 @@ function StoreManageCard({
               </View>
             </View>
           </View>
+
+          <View style={styles.storeLockFooter}>
+            <View style={styles.storeLockLeft}>
+              <Ionicons name="shield-checkmark-outline" size={14} color="#111111" />
+              <Text style={styles.storeLockText}>
+                PROFIL, FOTO & MENU TERBUKA • NILAI AUDIT DIKUNCI ADMIN
+              </Text>
+            </View>
+            <Text style={styles.storeAccountMeta}>AKUN: {accountEmail}</Text>
+          </View>
         </View>
       </View>
 
-      <Text style={[styles.sectionHeading, { marginBottom: 14 }]}>DAFTAR MENU</Text>
+      <Text style={styles.sectionHeading}>DAFTAR MENU GERAI</Text>
+      <Text style={styles.sectionSubheading}>
+        Kelola daftar menu aktif, cari item secara instan, atau tambah/hapus menu milik gerai Anda.
+      </Text>
 
       <View style={styles.cardOuter}>
         <View style={styles.cardShadowBackdrop} />
@@ -291,25 +209,19 @@ function StoreManageCard({
                 KATALOG MENU ({totalCount.toLocaleString("id-ID")})
               </Text>
               <Text style={styles.tableCardMeta}>
-                {item.namaUsaha} • Halaman {(page + 1).toLocaleString("id-ID")} dari{" "}
-                {Math.max(1, totalPages).toLocaleString("id-ID")}
+                {item.namaUsaha} • Halaman {page + 1} dari {Math.max(1, totalPages)}
               </Text>
             </View>
 
-            <View
-              style={[
-                styles.segmentGroup,
-                isCompact && styles.segmentGroupCompact,
-              ]}
-            >
+            <View style={styles.segmentGroup}>
               <Pressable
                 style={[
                   styles.segmentBtn,
-                  isCompact && styles.segmentBtnCompact,
                   styles.segmentBtnDivider,
                   sortTab === "default" && styles.segmentBtnActive,
                 ]}
                 onPress={() => {
+                  triggerSelectionHaptic();
                   setSortTab("default");
                 }}
               >
@@ -326,11 +238,11 @@ function StoreManageCard({
               <Pressable
                 style={[
                   styles.segmentBtn,
-                  isCompact && styles.segmentBtnCompact,
                   styles.segmentBtnDivider,
                   sortTab === "termurah" && styles.segmentBtnActive,
                 ]}
                 onPress={() => {
+                  triggerSelectionHaptic();
                   setSortTab("termurah");
                 }}
               >
@@ -347,10 +259,10 @@ function StoreManageCard({
               <Pressable
                 style={[
                   styles.segmentBtn,
-                  isCompact && styles.segmentBtnCompact,
                   sortTab === "termahal" && styles.segmentBtnActive,
                 ]}
                 onPress={() => {
+                  triggerSelectionHaptic();
                   setSortTab("termahal");
                 }}
               >
@@ -376,6 +288,7 @@ function StoreManageCard({
             totalPages={totalPages}
             loading={loading}
             onPageChange={(nextPage) => {
+              triggerSelectionHaptic();
               goToPage(nextPage);
             }}
           />
@@ -412,9 +325,7 @@ function StoreManageCard({
                 >
                   <View style={styles.colIndex}>
                     <View style={styles.rankSquare}>
-                      <Text style={styles.rankSquareText}>
-                        {rowNumber.toLocaleString("id-ID")}
-                      </Text>
+                      <Text style={styles.rankSquareText}>{rowNumber}</Text>
                     </View>
                   </View>
 
@@ -442,19 +353,13 @@ function StoreManageCard({
                   )}
 
                   <View style={styles.colAction}>
-                    {menu.isVirtual ? (
-                      <View style={styles.followerBadge}>
-                        <Text style={styles.followerBadgeText}>KATALOG</Text>
-                      </View>
-                    ) : (
-                      <Pressable
-                        style={styles.deleteBtn}
-                        onPress={() => onDeleteMenu(menu.id, menu.nama)}
-                      >
-                        <Ionicons name="trash-outline" size={13} color="#991B1B" />
-                        <Text style={styles.deleteBtnText}>HAPUS</Text>
-                      </Pressable>
-                    )}
+                    <Pressable
+                      style={styles.deleteBtn}
+                      onPress={() => onDeleteMenu(menu.id, menu.nama)}
+                    >
+                      <Ionicons name="trash-outline" size={13} color="#991B1B" />
+                      <Text style={styles.deleteBtnText}>HAPUS</Text>
+                    </Pressable>
                   </View>
                 </View>
               );
@@ -473,14 +378,10 @@ export default function KelolaUMKMAdminScreen() {
   const isCompact = width < 640;
 
   const [dataList, setDataList] = useState<UMKMKulinerData[]>([]);
-  const [followerCounts, setFollowerCounts] = useState<Record<string, number>>({});
-  const [togglingStoreId, setTogglingStoreId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [notifModalOpen, setNotifModalOpen] = useState<boolean>(false);
 
   const [editingStore, setEditingStore] = useState<UMKMKulinerData | null>(null);
   const [menuTargetStore, setMenuTargetStore] = useState<UMKMKulinerData | null>(null);
@@ -499,16 +400,6 @@ export default function KelolaUMKMAdminScreen() {
 
   const accountEmail = user?.email || "-";
 
-  const showToast = useCallback((text: string) => {
-    setToastMessage(text);
-  }, []);
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(null), 4500);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
-
   const loadData = useCallback(
     async (isRefresh = false) => {
       if (isRefresh) setRefreshing(true);
@@ -518,13 +409,9 @@ export default function KelolaUMKMAdminScreen() {
       try {
         const list = user?.id ? await getUMKMMilikUser(user.id) : [];
         setDataList(list);
-
-        const countEntries = await Promise.all(
-          list.map(async (store) => [store.id, await getFollowerCountByGerai(store.id)] as const)
-        );
-        setFollowerCounts(Object.fromEntries(countEntries));
       } catch (err: any) {
         console.error(err);
+        triggerErrorHaptic();
         setErrorMessage(err?.message || "Gagal memuat toko yang terhubung ke akun Anda.");
       } finally {
         setIsLoading(false);
@@ -542,10 +429,13 @@ export default function KelolaUMKMAdminScreen() {
 
   const performSignOut = async () => {
     setLoggingOut(true);
+    triggerMediumHaptic();
     try {
       await signOut();
+      triggerSuccessHaptic();
       router.replace("/(auth)/login" as any);
     } catch (err: any) {
+      triggerErrorHaptic();
       Alert.alert("Gagal Keluar", err?.message || "Terjadi kesalahan saat logout.");
     } finally {
       setLoggingOut(false);
@@ -553,6 +443,7 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const handleLogout = () => {
+    triggerWarningHaptic();
     if (Platform.OS === "web") {
       const confirmed =
         typeof window !== "undefined"
@@ -570,37 +461,8 @@ export default function KelolaUMKMAdminScreen() {
     ]);
   };
 
-  const handleToggleOpenStatus = async (store: UMKMKulinerData) => {
-    if (!user?.id || togglingStoreId) return;
-    const nextStatus = !store.isBuka;
-    setTogglingStoreId(store.id);
-
-    try {
-      const updated = await updateUMKMOpenStatus(store.id, user.id, nextStatus);
-      setDataList((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-
-      const pushRes = await notifyFollowersStoreStatusChanged({
-        geraiId: updated.id,
-        namaUsaha: updated.namaUsaha,
-        isBuka: updated.isBuka,
-        jamBuka: updated.jamBuka,
-        jamTutup: updated.jamTutup,
-      });
-
-      const statusWord = updated.isBuka ? "BUKA" : "TUTUP";
-      showToast(
-        pushRes.sentCount > 0
-          ? `Gerai kini ${statusWord} • Notifikasi terkirim ke ${pushRes.sentCount} pengikut.`
-          : `Status gerai berhasil diubah menjadi ${statusWord}.`
-      );
-    } catch (err: any) {
-      Alert.alert("Gagal Ubah Status", err?.message || "Tidak dapat mengubah status buka/tutup.");
-    } finally {
-      setTogglingStoreId(null);
-    }
-  };
-
   const openAddMenuModal = (item: UMKMKulinerData) => {
+    triggerTapHaptic();
     setMenuTargetStore(item);
     setMenuNama("");
     setMenuHarga("18000");
@@ -610,38 +472,25 @@ export default function KelolaUMKMAdminScreen() {
   const handleSaveNewMenu = async () => {
     if (!menuTargetStore || !user?.id) return;
     if (!menuNama.trim()) {
+      triggerErrorHaptic();
       Alert.alert("Perhatian", "Mohon isi nama menu terlebih dahulu.");
       return;
     }
 
-    const parsedHarga = parseInt(menuHarga.replace(/[^0-9]/g, ""), 10) || 15000;
-    const cleanNama = menuNama.trim();
-    const targetStore = menuTargetStore;
-
     setSavingMenu(true);
+    triggerMediumHaptic();
     try {
-      await addMenuToUMKM(targetStore.id, user.id, {
-        nama: cleanNama,
+      await addMenuToUMKM(menuTargetStore.id, user.id, {
+        nama: menuNama.trim(),
         deskripsi: menuDeskripsi.trim() || "Menu sajian khas dari gerai UMKM pilihan.",
-        harga: parsedHarga,
+        harga: parseInt(menuHarga.replace(/[^0-9]/g, ""), 10) || 15000,
         isFavorit: false,
       });
+      triggerSuccessHaptic();
       setMenuTargetStore(null);
       setMenuRefreshNonce((v) => v + 1);
-
-      const pushRes = await notifyFollowersNewMenu({
-        geraiId: targetStore.id,
-        namaUsaha: targetStore.namaUsaha,
-        menuNama: cleanNama,
-        menuHarga: parsedHarga,
-      });
-
-      showToast(
-        pushRes.sentCount > 0
-          ? `Menu "${cleanNama}" disimpan • Notifikasi menu baru dikirim ke ${pushRes.sentCount} pengikut.`
-          : `Menu "${cleanNama}" berhasil ditambahkan ke katalog.`
-      );
     } catch (err: any) {
+      triggerErrorHaptic();
       Alert.alert("Gagal Tambah Menu", err?.message || "Tidak dapat menyimpan menu.");
     } finally {
       setSavingMenu(false);
@@ -649,12 +498,14 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const handleDeleteMenu = async (menuId: string, menuName: string) => {
+    triggerWarningHaptic();
     const confirmRun = async () => {
       try {
         await deleteMenuFromUMKM(menuId);
+        triggerSuccessHaptic();
         setMenuRefreshNonce((v) => v + 1);
-        showToast(`Menu "${menuName}" berhasil dihapus.`);
       } catch (err: any) {
+        triggerErrorHaptic();
         Alert.alert("Gagal Menghapus Menu", err?.message || "Tidak memiliki izin menghapus menu.");
       }
     };
@@ -673,6 +524,7 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const openReviewModal = async (store: UMKMKulinerData) => {
+    triggerTapHaptic();
     setReviewTargetStore(store);
     setReplyingToId(null);
     setReplyText("");
@@ -681,6 +533,7 @@ export default function KelolaUMKMAdminScreen() {
       const reviews = await getUlasanByGeraiId(store.id);
       setUlasanList(reviews);
     } catch (err: any) {
+      triggerErrorHaptic();
       Alert.alert("Gagal Memuat Ulasan", err?.message || "Tidak dapat mengambil ulasan.");
       setUlasanList([]);
     } finally {
@@ -690,9 +543,11 @@ export default function KelolaUMKMAdminScreen() {
 
   const handleSendReply = async (reviewId: string) => {
     if (!reviewTargetStore || !user || !replyText.trim()) {
+      triggerErrorHaptic();
       return;
     }
     setSubmittingReply(true);
+    triggerMediumHaptic();
     try {
       const updated = await replyToUlasan({
         reviewId,
@@ -700,11 +555,12 @@ export default function KelolaUMKMAdminScreen() {
         pengirimNama: reviewTargetStore.namaUsaha,
         teksPesan: replyText.trim(),
       });
+      triggerSuccessHaptic();
       setUlasanList((prev) => prev.map((r) => (r.id === reviewId ? updated : r)));
       setReplyingToId(null);
       setReplyText("");
-      showToast("Balasan ulasan berhasil dikirim.");
     } catch (err: any) {
+      triggerErrorHaptic();
       Alert.alert("Gagal Membalas", err?.message || "Tidak dapat mengirim balasan.");
     } finally {
       setSubmittingReply(false);
@@ -712,14 +568,16 @@ export default function KelolaUMKMAdminScreen() {
   };
 
   const handleDeleteReview = async (reviewId: string, reviewerName: string) => {
+    triggerWarningHaptic();
     const runDelete = async () => {
       const prev = ulasanList;
       setUlasanList((curr) => curr.filter((r) => r.id !== reviewId));
       try {
         await deleteUlasan(reviewId);
-        showToast(`Ulasan dari "${reviewerName}" berhasil dihapus.`);
+        triggerSuccessHaptic();
       } catch (err: any) {
         setUlasanList(prev);
+        triggerErrorHaptic();
         Alert.alert("Gagal Menghapus", err?.message || "Tidak dapat menghapus ulasan.");
       }
     };
@@ -739,13 +597,12 @@ export default function KelolaUMKMAdminScreen() {
 
   const handleStoreUpdated = (updated: UMKMKulinerData) => {
     setDataList((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-    showToast("Profil, foto, & jam operasional gerai berhasil diperbarui.");
   };
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.navbar}>
-        <View style={[styles.navbarInner, isCompact && styles.navbarInnerCompact]}>
+        <View style={styles.navbarInner}>
           <View style={styles.navLeft}>
             <View style={styles.navBrandRow}>
               <Image
@@ -753,35 +610,22 @@ export default function KelolaUMKMAdminScreen() {
                 style={styles.navLogo}
                 resizeMode="contain"
               />
-              <Text
-                style={[styles.navBrandText, isCompact && styles.navBrandTextCompact]}
-                numberOfLines={1}
-              >
-                {isCompact ? "KELOLA TOKO" : "KELOLA TOKO & MENU"}
-              </Text>
+              <Text style={styles.navBrandText}>KELOLA TOKO & MENU</Text>
             </View>
           </View>
 
-          <View style={[styles.navRight, isCompact && styles.navRightCompact]}>
-            <View style={styles.shadowBtnOuter}>
-              <View style={styles.shadowBtnBackdrop} />
-              <Pressable
-                style={({ pressed }) => [styles.navNotifBtn, pressed && styles.btnPressed]}
-                onPress={() => {
-                  setNotifModalOpen(true);
-                }}
-              >
-                <Ionicons name="notifications-outline" size={14} color="#111111" />
-                {!isCompact && <Text style={styles.btnText}>NOTIF</Text>}
-              </Pressable>
-            </View>
+          <View style={styles.navRight}>
+            {!isCompact && (
+              <View style={styles.navAccountBadge}>
+                <Text style={styles.navAccountText}>{accountEmail}</Text>
+              </View>
+            )}
 
             <View style={styles.shadowBtnOuter}>
               <View style={styles.shadowBtnBackdrop} />
               <Pressable
                 style={({ pressed }) => [
                   styles.navLogoutBtn,
-                  isCompact && styles.navLogoutBtnCompact,
                   pressed && !loggingOut && styles.btnPressed,
                   loggingOut && { opacity: 0.65 },
                 ]}
@@ -801,18 +645,6 @@ export default function KelolaUMKMAdminScreen() {
           </View>
         </View>
       </View>
-
-      {toastMessage ? (
-        <View style={styles.toastBanner}>
-          <View style={styles.toastInner}>
-            <Ionicons name="checkmark-circle" size={16} color="#166534" />
-            <Text style={styles.toastText}>{toastMessage}</Text>
-            <Pressable onPress={() => setToastMessage(null)}>
-              <Ionicons name="close" size={15} color="#111111" />
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
 
       {isLoading ? (
         <View style={styles.listContent}>
@@ -844,6 +676,7 @@ export default function KelolaUMKMAdminScreen() {
                     pressed && styles.btnPressed,
                   ]}
                   onPress={() => {
+                    triggerTapHaptic();
                     loadData();
                   }}
                 >
@@ -857,13 +690,11 @@ export default function KelolaUMKMAdminScreen() {
         <FlatList
           data={dataList}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={[
-            styles.listContent,
-            isCompact && styles.listContentCompact,
-          ]}
+          contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshing={refreshing}
           onRefresh={() => {
+            triggerTapHaptic();
             loadData(true);
             setMenuRefreshNonce((v) => v + 1);
           }}
@@ -889,10 +720,8 @@ export default function KelolaUMKMAdminScreen() {
               accountEmail={accountEmail}
               isCompact={isCompact}
               menuRefreshNonce={menuRefreshNonce}
-              followerCount={followerCounts[item.id] ?? 0}
-              togglingStatus={togglingStoreId === item.id}
-              onToggleOpenStatus={() => handleToggleOpenStatus(item)}
               onPressEdit={() => {
+                triggerTapHaptic();
                 setEditingStore(item);
               }}
               onPressUlasan={() => openReviewModal(item)}
@@ -900,13 +729,6 @@ export default function KelolaUMKMAdminScreen() {
               onDeleteMenu={handleDeleteMenu}
             />
           )}
-          ListFooterComponent={
-            <View style={styles.footerBox}>
-              <Text style={styles.footerSubtext}>
-                © 2026 PetaRasa UMKM • Kebijakan Privasi • Syarat Ketentuan
-              </Text>
-            </View>
-          }
         />
       )}
 
@@ -916,6 +738,7 @@ export default function KelolaUMKMAdminScreen() {
         transparent
         animationType="fade"
         onRequestClose={() => {
+          triggerTapHaptic();
           setMenuTargetStore(null);
         }}
       >
@@ -960,6 +783,7 @@ export default function KelolaUMKMAdminScreen() {
                   <Pressable
                     style={({ pressed }) => [styles.outlineBtn, pressed && styles.btnPressed]}
                     onPress={() => {
+                      triggerTapHaptic();
                       setMenuTargetStore(null);
                     }}
                   >
@@ -998,6 +822,7 @@ export default function KelolaUMKMAdminScreen() {
         transparent
         animationType="fade"
         onRequestClose={() => {
+          triggerTapHaptic();
           setReviewTargetStore(null);
         }}
       >
@@ -1070,6 +895,7 @@ export default function KelolaUMKMAdminScreen() {
                               <Pressable
                                 style={styles.outlineBtn}
                                 onPress={() => {
+                                  triggerTapHaptic();
                                   setReplyingToId(null);
                                   setReplyText("");
                                 }}
@@ -1097,6 +923,7 @@ export default function KelolaUMKMAdminScreen() {
                             <Pressable
                               style={styles.outlineBtn}
                               onPress={() => {
+                                triggerTapHaptic();
                                 setReplyingToId(rev.id);
                                 setReplyText("");
                               }}
@@ -1122,6 +949,7 @@ export default function KelolaUMKMAdminScreen() {
                   <Pressable
                     style={({ pressed }) => [styles.outlineBtn, pressed && styles.btnPressed]}
                     onPress={() => {
+                      triggerTapHaptic();
                       setReviewTargetStore(null);
                     }}
                   >
@@ -1139,11 +967,6 @@ export default function KelolaUMKMAdminScreen() {
         userId={user?.id || ""}
         onClose={() => setEditingStore(null)}
         onUpdated={handleStoreUpdated}
-      />
-
-      <PushNotificationModal
-        visible={notifModalOpen}
-        onClose={() => setNotifModalOpen(false)}
       />
     </SafeAreaView>
   );

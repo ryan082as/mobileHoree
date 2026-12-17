@@ -10,6 +10,12 @@ import {
 } from "react-native";
 import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
+import {
+  triggerErrorHaptic,
+  triggerMediumHaptic,
+  triggerSelectionHaptic,
+  triggerTapHaptic,
+} from "@/utils/haptics";
 import { PickedStorePhoto, compressImageToDataUri } from "@/utils/storePhotoPicker";
 
 interface CameraCaptureModalProps {
@@ -37,13 +43,16 @@ export function CameraCaptureModal({
   const cameraRef = useRef<CameraView | null>(null);
 
   const handleClose = () => {
+    triggerTapHaptic();
     setCameraError(null);
     onClose();
   };
 
   const handleRequestPermission = async () => {
+    triggerTapHaptic();
     const res = await requestPermission();
     if (!res.granted) {
+      triggerErrorHaptic();
       setCameraError("Izin kamera ditolak. Aktifkan izin kamera pada perangkat/browser Anda.");
     } else {
       setCameraError(null);
@@ -51,10 +60,12 @@ export function CameraCaptureModal({
   };
 
   const handleFlipCamera = () => {
+    triggerSelectionHaptic();
     setFacing((prev) => (prev === "back" ? "front" : "back"));
   };
 
   const handleToggleFlash = () => {
+    triggerSelectionHaptic();
     setFlashOn((prev) => !prev);
   };
 
@@ -62,6 +73,7 @@ export function CameraCaptureModal({
     if (!cameraRef.current || capturing) return;
     setCapturing(true);
     setCameraError(null);
+    triggerMediumHaptic();
 
     try {
       const result = await cameraRef.current.takePictureAsync({
@@ -90,6 +102,7 @@ export function CameraCaptureModal({
       });
       onClose();
     } catch (err: any) {
+      triggerErrorHaptic();
       setCameraError(
         err?.message || "Gagal mengambil foto dari kamera. Pastikan kamera aktif."
       );
@@ -146,6 +159,7 @@ export function CameraCaptureModal({
                     facing={facing}
                     enableTorch={flashOn}
                     onMountError={(e) => {
+                      triggerErrorHaptic();
                       setCameraError(
                         e?.message ||
                           "Kamera tidak tersedia di perangkat/browser ini. Gunakan Galeri atau File Manager."
