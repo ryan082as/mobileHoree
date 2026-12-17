@@ -8,12 +8,12 @@ import { getFollowerPushTokens, saveUserPushToken } from "@/services/umkmService
 export const ANDROID_DEFAULT_CHANNEL_ID = "default";
 export const ANDROID_GERAI_CHANNEL_ID = "gerai-updates";
 const STORE_REMINDER_STORAGE_KEY = "petarasa_store_notif_ids_v1";
+let activeQuickPreviewId: string | null = null;
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
+      shouldShowAlert: true,
       shouldPlaySound: true,
       shouldSetBadge: false,
     }),
@@ -399,6 +399,11 @@ export async function scheduleQuickStoreStatusPreview(params: {
     };
   }
 
+  if (activeQuickPreviewId) {
+    await Notifications.cancelScheduledNotificationAsync(activeQuickPreviewId).catch(() => {});
+    activeQuickPreviewId = null;
+  }
+
   const isBuka = params.status === "buka";
   const notificationId = await Notifications.scheduleNotificationAsync({
     content: {
@@ -414,14 +419,15 @@ export async function scheduleQuickStoreStatusPreview(params: {
       },
     },
     trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds: delay,
-      repeats: false,
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: new Date(Date.now() + delay * 1000),
       ...(Platform.OS === "android" && perm.channelReady
         ? { channelId: ANDROID_GERAI_CHANNEL_ID }
         : {}),
     },
   });
+
+  activeQuickPreviewId = notificationId;
 
   return {
     notificationId,
@@ -430,8 +436,10 @@ export async function scheduleQuickStoreStatusPreview(params: {
 }
 
 export async function cancelAllLocalReminders(): Promise<void> {
+  activeQuickPreviewId = null;
   if (Platform.OS !== "web") {
     await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+    await Notifications.dismissAllNotificationsAsync().catch(() => {});
   }
   await writeReminderMap({});
 }

@@ -34,8 +34,6 @@
           "imageWidth": 140
         }
       ],
-      "expo-status-bar",
-      "expo-web-browser",
       [
         "expo-camera",
         {
@@ -48,11 +46,11 @@
           "photosPermission": "Izinkan petaRasa mengakses galeri untuk memilih foto warung/restoran Anda."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-asset"
     ],
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRoutes": true
     },
     "extra": {
       "router": {},
