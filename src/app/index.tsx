@@ -1,4 +1,6 @@
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -10,14 +12,12 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
 
-import { KategoriKuliner, UMKMKulinerData } from "@/types/umkm";
-import { getDaftarUMKM, getUMKMMilikUser } from "@/services/umkmService";
-import { runInitialMigration } from "@/database/migration/seedData";
 import { useAuth } from "@/context/AuthContext";
+import { runInitialMigration } from "@/database/migration/seedData";
+import { getDaftarUMKM, getUMKMMilikUser } from "@/services/umkmService";
 import { styles } from "@/styles/umkmStyles";
+import { KategoriKuliner, UMKMKulinerData } from "@/types/umkm";
 
 const KATEGORI_KULINER_LIST: KategoriKuliner[] = [
   "Semua",
@@ -42,7 +42,9 @@ interface SearchHeaderProps {
   onOpenTeam: () => void;
   onOpenKelola: () => void;
   onOpenProfil: () => void;
+  onOpenNotes: () => void;
 }
+//
 
 function SearchHeader({
   searchQuery,
@@ -57,6 +59,7 @@ function SearchHeader({
   onOpenTeam,
   onOpenKelola,
   onOpenProfil,
+  onOpenNotes,
 }: SearchHeaderProps) {
   return (
     <View>
@@ -81,6 +84,15 @@ function SearchHeader({
               <Text style={styles.authBtnText}>Tim</Text>
             </Pressable>
 
+            <Pressable style={styles.authBtn} onPress={onOpenNotes}>
+              <Ionicons
+                name="document-text-outline"
+                size={14}
+                color="#ffffff"
+              />
+              <Text style={styles.authBtnText}>notes</Text>
+            </Pressable>
+
             {isStoreOwner && (
               <Pressable style={styles.authBtn} onPress={onOpenKelola}>
                 <Ionicons name="storefront-outline" size={14} color="#ffffff" />
@@ -89,7 +101,11 @@ function SearchHeader({
             )}
 
             <Pressable style={styles.authBtn} onPress={onOpenProfil}>
-              <Ionicons name="person-circle-outline" size={14} color="#ffffff" />
+              <Ionicons
+                name="person-circle-outline"
+                size={14}
+                color="#ffffff"
+              />
               <Text style={styles.authBtnText}>Profil</Text>
             </Pressable>
           </View>
@@ -117,7 +133,9 @@ function SearchHeader({
                 borderRadius: 8,
               }}
             >
-              <Text style={{ color: "#E2F4EE", fontSize: 11, fontWeight: "600" }}>
+              <Text
+                style={{ color: "#E2F4EE", fontSize: 11, fontWeight: "600" }}
+              >
                 Pengunjung
               </Text>
             </View>
@@ -200,7 +218,8 @@ export default function Index() {
   const [allUMKM, setAllUMKM] = useState<UMKMKulinerData[]>([]);
   const [isStoreOwner, setIsStoreOwner] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [selectedCategory, setSelectedCategory] = useState<KategoriKuliner>("Semua");
+  const [selectedCategory, setSelectedCategory] =
+    useState<KategoriKuliner>("Semua");
   const [filteredUMKM, setFilteredUMKM] = useState<UMKMKulinerData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -232,13 +251,13 @@ export default function Index() {
         setIsRefreshing(false);
       }
     },
-    [user?.id]
+    [user?.id],
   );
 
   useFocusEffect(
     useCallback(() => {
       loadData(hasLoadedRef.current);
-    }, [loadData])
+    }, [loadData]),
   );
 
   useEffect(() => {
@@ -306,7 +325,9 @@ export default function Index() {
               {item.namaUsaha}
             </Text>
             <View style={styles.categoryBadge}>
-              <Text style={styles.categoryBadgeText}>kategori: {item.kategori}</Text>
+              <Text style={styles.categoryBadgeText}>
+                kategori: {item.kategori}
+              </Text>
             </View>
           </View>
 
@@ -322,7 +343,9 @@ export default function Index() {
                 { backgroundColor: status.bgBadge, marginLeft: 8 },
               ]}
             >
-              <Text style={[styles.scoreBadgeText, { color: status.textBadge }]}>
+              <Text
+                style={[styles.scoreBadgeText, { color: status.textBadge }]}
+              >
                 {item.skorTotal}/100 ({status.label})
               </Text>
             </View>
@@ -353,6 +376,7 @@ export default function Index() {
             onOpenTeam={() => router.push("/about")}
             onOpenKelola={() => router.push("/(admin)/kelola")}
             onOpenProfil={() => router.push("/(admin)/profil-asesor")}
+            onOpenNotes={() => router.push("/notes")}
           />
         }
         ListFooterComponent={<ListFooter />}
@@ -370,8 +394,19 @@ export default function Index() {
             </View>
           ) : errorMessage ? (
             <View style={{ padding: 30, alignItems: "center" }}>
-              <Ionicons name="cloud-offline-outline" size={54} color="#ef4444" />
-              <Text style={{ marginTop: 12, color: "#ef4444", fontWeight: "bold", fontSize: 16 }}>
+              <Ionicons
+                name="cloud-offline-outline"
+                size={54}
+                color="#ef4444"
+              />
+              <Text
+                style={{
+                  marginTop: 12,
+                  color: "#ef4444",
+                  fontWeight: "bold",
+                  fontSize: 16,
+                }}
+              >
                 Gagal Memuat Data Supabase
               </Text>
               <Text
@@ -396,7 +431,9 @@ export default function Index() {
                 }}
                 onPress={() => loadData(true)}
               >
-                <Text style={{ color: "#ffffff", fontWeight: "bold", fontSize: 13 }}>
+                <Text
+                  style={{ color: "#ffffff", fontWeight: "bold", fontSize: 13 }}
+                >
                   Coba Hubungkan Lagi
                 </Text>
               </Pressable>
@@ -404,7 +441,14 @@ export default function Index() {
           ) : (
             <View style={{ padding: 30, alignItems: "center" }}>
               <Ionicons name="restaurant-outline" size={48} color="#9DA1A5" />
-              <Text style={{ marginTop: 12, color: "#74787C", fontSize: 14, textAlign: "center" }}>
+              <Text
+                style={{
+                  marginTop: 12,
+                  color: "#74787C",
+                  fontSize: 14,
+                  textAlign: "center",
+                }}
+              >
                 Tidak ada usaha kuliner yang cocok dengan filter pencarian.
               </Text>
             </View>
