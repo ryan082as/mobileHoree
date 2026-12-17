@@ -1,66 +1,32 @@
+/**
+ * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
+ * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ */
+
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    // Vibrant fresh green system matching modern grocery/food app UI
-    primary: '#489347',
-    primaryLight: '#5CA95B',
-    primaryDark: '#2D6B2C',
-    headerGradient: '#489347',
-    accent: '#7BC676',
-
-    // Backgrounds
-    background: '#F3F7F2',
-    backgroundElement: '#E9F2E7',
-    backgroundSelected: '#489347',
-    card: '#FFFFFF',
-    cardBorder: '#D7E7D4',
-
-    // Text
-    text: '#1B331B',
-    textSecondary: '#667D66',
-    slate: '#667D66',
-
-    // Status badges & Accents
-    badgeGreenBg: '#E9F5E8',
-    badgeGreenText: '#2B702B',
-    warningBg: '#FFF8E1',
-    warningText: '#F57F17',
-    errorBg: '#FEE2E2',
-    errorText: '#DC2626',
-    orangeHot: '#FF6E1A',
-
-    // Legacy compat
-    mercury: '#F3F7F2',
+    text: '#2A2D30',
+    background: '#F4F4F4',
+    backgroundElement: '#EAEAEA',
+    backgroundSelected: '#52B79B',
+    textSecondary: '#74787C',
+    primary: '#52B79B',
+    slate: '#74787C',
+    mercury: '#F4F4F4',
   },
   dark: {
-    primary: '#5CA95B',
-    primaryLight: '#7BC676',
-    primaryDark: '#2D6B2C',
-    headerGradient: '#254E25',
-    accent: '#7BC676',
-
-    background: '#131D13',
-    backgroundElement: '#1D2E1D',
-    backgroundSelected: '#5CA95B',
-    card: '#1A291A',
-    cardBorder: '#2A442A',
-
-    text: '#FFFFFF',
-    textSecondary: '#A3BFA3',
-    slate: '#A3BFA3',
-
-    badgeGreenBg: '#1D2E1D',
-    badgeGreenText: '#7BC676',
-    warningBg: '#3E2F13',
-    warningText: '#FBBF24',
-    errorBg: '#3F1818',
-    errorText: '#F87171',
-    orangeHot: '#FF6E1A',
-
-    mercury: '#131D13',
+    text: '#ffffff',
+    background: '#1F2224',
+    backgroundElement: '#2C3033',
+    backgroundSelected: '#52B79B',
+    textSecondary: '#A0A4A8',
+    primary: '#52B79B',
+    slate: '#74787C',
+    mercury: '#F4F4F4',
   },
 } as const;
 
@@ -68,9 +34,13 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
   ios: {
+    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
+    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
+    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
+    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
