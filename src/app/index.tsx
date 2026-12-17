@@ -117,7 +117,7 @@ export default function Index() {
   }
 
   /**
-   * Custom Function 4: Menangani tombol roadmap lanjutan (Modul 2 & 3)
+   * Custom Function 4: Menangani tombol roadmap lanjutan 
    */
   function handleComingSoon(namaFitur: string, targetModul: string): void {
     Alert.alert(
@@ -228,7 +228,7 @@ export default function Index() {
           {/* 4. Baris: Penilaian ⭐ */}
           <View style={styles.penilaianRow}>
             <Text style={styles.penilaianText}>penilaian ⭐</Text>
-            {/* Inline Style: Warna badge dinamis sesuai skor kelayakan (Modul 1) */}
+            {/* Inline Style: Warna badge dinamis sesuai skor kelayakan */}
             <View
               style={[
                 styles.scoreBadgeContainer,
@@ -278,6 +278,27 @@ export default function Index() {
                 {isLoggedIn ? "Logout" : "Login"}
               </Text>
             </Pressable>
+
+            
+            {/* <Pressable
+              style={({ pressed }) => [
+                {
+                  backgroundColor: pressed ? "#3D967D" : "#52B79B", // Agak gelap saat ditekan
+                  paddingVertical: 12,
+                  paddingHorizontal: 20,
+                  borderRadius: 8,
+                  alignItems: "center",
+                  marginTop: 14,
+                  opacity: pressed ? 0.9 : 1, // Efek sedikit redup saat ditekan
+                },
+              ]}
+              onPress={() => Alert.alert("Notifikasi", "Berhasil")}
+            >
+              <Text style={{ color: "#ffffff", fontWeight: "bold", fontSize: 14 }}>
+                tombol
+              </Text>
+            </Pressable> */}
+
           </View>
         </View>
 
@@ -287,7 +308,7 @@ export default function Index() {
         </Text>
       </View>
 
-      {/* 2. Search Bar (Komponen TextInput Modul 1) */}
+      {/* 2. Search Bar (Komponen TextInput) */}
       <View style={styles.searchWrapper}>
         <Ionicons name="search" size={18} color="#74787C" />
         <TextInput
@@ -304,7 +325,7 @@ export default function Index() {
         )}
       </View>
 
-      {/* 4. Filter Kategori Kuliner (Kriteria: Looping .map() & Key Prop Sesuai Modul 1 Hal 34-37) */}
+      {/* 4. Filter Kategori Kuliner (Kriteria: Looping .map() & Key Prop) */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

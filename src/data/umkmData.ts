@@ -88,4 +88,33 @@ export const DAFTAR_UMKM_KULINER: UMKMKulinerData[] = [
     rekomendasiAsesor:
       "Bakso legendaris kawasan kampus dengan cita rasa autentik konsisten. Siap ekspansi cabang baru dan pengajuan KUR Bank.",
   },
+  {
+    id: "kuliner-04",
+    namaUsaha: "BAKSO MALANG CAK CULL",
+    namaPemilik: "Cak Cull",
+    kategori: "Makanan Berat",
+    lokasiKota: "Jl. Sigura - Gura No.34, Lowokwaru, Malang",
+    tahunBerdiri: 2017,
+    fotoUrl: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=500&q=80",
+    fotoLocal: require("@/assets/images/BAKSO MALANG CAK CULL.jpg"),
+    omzetBulanan: 48000000,
+    labaBersih: 12500000,
+    kapasitasPorsiHarian: 300,
+    jumlahKaryawan: 7,
+    pencatatanKeuangan: "Aplikasi POS & Jurnal Kasir",
+    sertifikatHalal: true,
+    izinPIRT_BPOM: true,
+    terdaftarOnlineFood: true,
+    adopsiQRIS: true,
+    skorTotal: 94,
+    statusKelayakan: "Sangat Layak",
+    skorAspek: {
+      higieneSanitasi: 95,
+      keuanganHPP: 93,
+      pemasaranDigital: 92,
+      operasionalDapur: 96,
+    },
+    rekomendasiAsesor:
+      "Bakso legendaris kawasan kampus dengan cita rasa autentik konsisten. Siap ekspansi cabang baru dan pengajuan KUR Bank.",
+  },
 ];
